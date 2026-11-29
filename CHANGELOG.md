@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-11-29 — Milestone 26: fail-fast vs warn severity levels
+- Expectations take `severity="error"|"warn"`; results expose `status`
+  (pass / warn / fail) and suites `errors` / `warnings`; tolerant (`mostly`) checks in the
+  repository suites are now `warn`, keys, statuses and reference data `error` (enforced
+  by a test)
+- Anomalies can be recorded as warnings (`from_anomalies(severity=)`,
+  `lakehouse anomalies --severity warn`); `lakehouse checks run` treats them as warnings
+  by default (`--anomaly-severity`)
+- New `lakehouse.quality.gate`: `run_gated()` (freshness → expectations → anomalies) with
+  `--fail-fast` stopping at the first error-severity failure; `DataQualityError` and
+  `gate_table()`
+- `lakehouse silver --dq-gate` runs each table's suite after its build; errors fail the
+  step and skip its dependents; warnings don't
+- `--fail-on warn|error` on `lakehouse dq` and `lakehouse checks run`
+- Docs: `docs/severity.md`; tests in `tests/test_severity.py`
+
 ## 2026-11-28 — Milestone 25: HTML data-quality report generator
 - New `lakehouse.quality.report`: self-contained HTML (inline CSS and SVG, no JavaScript,
   light/dark aware) built from `quality.results`: summary cards, a "needs attention"

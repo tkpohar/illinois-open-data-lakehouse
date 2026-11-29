@@ -39,6 +39,7 @@ class Context:
     areas_path: Path | str | None = None  # community-area GeoJSON for geo steps
     area_property: str | None = None
     full_refresh: bool = False  # rebuild silver tables instead of processing new rows only
+    dq_gate: bool = False  # run the table's DQ suite after each build; errors fail the step
     _areas: Any = None
 
     def areas(self) -> geo.AreaIndex | None:
@@ -185,6 +186,15 @@ class Registry:
         return [results[n] for n in order]
 
 
+def _build_and_gate(store: BronzeStore, ctx: Context, build: Callable, table: str):
+    result = build(store, incremental=not ctx.full_refresh)
+    if ctx.dq_gate:
+        from lakehouse.quality.gate import gate_table  # local: quality imports silver
+
+        gate_table(store.con, table)
+    return result
+
+
 def _geo_step(table: str) -> Callable[[BronzeStore, Context], Any]:
     def run(store: BronzeStore, ctx: Context) -> geo.GeoResult:
         return geo.clean_table(store.con, table, ctx.areas())
@@ -210,7 +220,7 @@ def default_registry() -> Registry:
         reg.add(
             Transform(
                 name,
-                lambda store, ctx, b=build: b(store, incremental=not ctx.full_refresh),
+                lambda store, ctx, b=build, t=f"silver.{name}": _build_and_gate(store, ctx, b, t),
                 description=f"silver.{name}",
             )
         )

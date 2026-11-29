@@ -33,7 +33,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 23. Row-count anomaly detection (z-score on daily volumes)
 - [x] 24. Data-quality results table + history
 - [x] 25. HTML data-quality report generator
-- [ ] 26. Fail-fast vs warn severity levels
+- [x] 26. Fail-fast vs warn severity levels
 - [ ] 27. Data profiling command (`lakehouse profile <table>`)
 - [ ] 28. Referential integrity checks silver → reference data
 - [ ] 29. DQ checks in CI on fixture data

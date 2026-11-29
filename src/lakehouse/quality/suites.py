@@ -2,7 +2,8 @@
 
 A suite runs only if its table exists; otherwise it is reported as skipped. The suites
 encode what must hold for each silver and reference table. Tolerances (``mostly``) are
-used where real open data is known to be imperfect, e.g. coordinates.
+used where real open data is known to be imperfect, e.g. coordinates; those checks are
+``severity="warn"``. Keys, statuses and reference data are ``error`` (the default).
 """
 
 from __future__ import annotations
@@ -33,14 +34,14 @@ SUITES: dict[str, list[Expectation]] = {
     C: [
         not_null(C, "crime_id"),
         unique(C, "crime_id"),
-        not_null(C, "occurred_at", mostly=0.999),
+        not_null(C, "occurred_at", mostly=0.999, severity="warn"),
         in_range(C, "occurred_at", min="2001-01-01"),
         in_range(C, "year", 2001, 2100),
         in_range(C, "community_area", 1, 77),
         in_range(C, "ward", 1, 50),
         in_range(C, "district", 1, 31),
-        in_range(C, "latitude", *_LAT, mostly=0.99),
-        in_range(C, "longitude", *_LON, mostly=0.99),
+        in_range(C, "latitude", *_LAT, mostly=0.99, severity="warn"),
+        in_range(C, "longitude", *_LON, mostly=0.99, severity="warn"),
     ],
     SR: [
         not_null(SR, "sr_number"),
@@ -50,8 +51,8 @@ SUITES: dict[str, list[Expectation]] = {
         in_range(SR, "community_area", 1, 77),
         in_range(SR, "ward", 1, 50),
         in_range(SR, "resolution_hours", 0),
-        in_range(SR, "latitude", *_LAT, mostly=0.99),
-        in_range(SR, "longitude", *_LON, mostly=0.99),
+        in_range(SR, "latitude", *_LAT, mostly=0.99, severity="warn"),
+        in_range(SR, "longitude", *_LON, mostly=0.99, severity="warn"),
     ],
     TX: [
         not_null(TX, "trip_id"),
@@ -59,8 +60,8 @@ SUITES: dict[str, list[Expectation]] = {
         not_null(TX, "trip_start_at"),
         in_range(TX, "pickup_community_area", 1, 77),
         in_range(TX, "dropoff_community_area", 1, 77),
-        in_range(TX, "trip_seconds", 0, mostly=0.99),
-        in_range(TX, "fare", 0, mostly=0.99),
+        in_range(TX, "trip_seconds", 0, mostly=0.99, severity="warn"),
+        in_range(TX, "fare", 0, mostly=0.99, severity="warn"),
     ],
     CA: [
         not_null(CA, "community_area"),
@@ -91,6 +92,15 @@ class SuiteResult:
     @property
     def failed(self) -> list[ExpectationResult]:
         return [r for r in self.results if not r.passed]
+
+    @property
+    def errors(self) -> list[ExpectationResult]:
+        """Failures with severity ``error``: these should stop a pipeline."""
+        return [r for r in self.results if r.status == "fail"]
+
+    @property
+    def warnings(self) -> list[ExpectationResult]:
+        return [r for r in self.results if r.status == "warn"]
 
 
 def _exists(con: duckdb.DuckDBPyConnection, table: str) -> bool:

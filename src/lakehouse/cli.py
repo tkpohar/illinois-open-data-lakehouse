@@ -114,6 +114,11 @@ def main(argv: list[str] | None = None) -> int:
     silver.add_argument("--areas", default=None, help="Community-area boundaries (GeoJSON)")
     silver.add_argument("--area-property", default=None)
     silver.add_argument(
+        "--dq-gate", action="store_true",
+        help="Run each table's DQ suite after its build; an error-severity failure fails the "
+        "step and skips its dependents",
+    )
+    silver.add_argument(
         "--full-refresh",
         action="store_true",
         help="Rebuild tables from scratch instead of processing only new bronze rows",
@@ -153,6 +158,8 @@ def main(argv: list[str] | None = None) -> int:
     anom.add_argument("--min-history", type=int, default=7)
     anom.add_argument("--seasonal", action="store_true", help="Compare with the same weekday")
     anom.add_argument("--json", action="store_true")
+    anom.add_argument("--severity", choices=["warn", "error"], default="error",
+                      help="Severity of an anomaly (warn: report but exit 0)")
     anom.add_argument("--record", action="store_true", help="Store results in quality.results")
 
     checks = sub.add_parser("checks", help="Run all checks and query stored data-quality history")
@@ -167,11 +174,19 @@ def main(argv: list[str] | None = None) -> int:
     checks.add_argument("--limit", type=int, default=50)
     checks.add_argument("--days", type=int, default=30, help="trend: days to show")
     checks.add_argument("--json", action="store_true")
+    checks.add_argument("--fail-fast", action="store_true",
+                        help="run: stop at the first error-severity failure")
+    checks.add_argument("--fail-on", choices=["warn", "error"], default="error",
+                        help="run: exit 1 on this severity or worse (default: error)")
+    checks.add_argument("--anomaly-severity", choices=["warn", "error"], default="warn",
+                        help="run: severity of row-count anomalies (default: warn)")
 
     dq = sub.add_parser("dq", help="Run data-quality expectation suites")
     dq.add_argument("tables", nargs="*", metavar="TABLE", help="e.g. silver.crimes (default: all)")
     dq.add_argument("--db", default=str(DEFAULT_DB))
     dq.add_argument("--json", action="store_true", help="Print results as JSON")
+    dq.add_argument("--fail-on", choices=["warn", "error"], default="error",
+                    help="Exit 1 on failures of this severity or worse (default: error)")
     dq.add_argument("--record", action="store_true", help="Store results in quality.results")
 
     docs = sub.add_parser("docs", help="Generate documentation from code")
@@ -486,7 +501,8 @@ def _silver(args: argparse.Namespace) -> int:
             deps = f"  (after {', '.join(t.depends_on)})" if t.depends_on else ""
             print(f"{i:>2}. {name}{deps}")
         return 0
-    ctx = Context(args.areas, args.area_property, full_refresh=args.full_refresh)
+    ctx = Context(args.areas, args.area_property, full_refresh=args.full_refresh,
+                  dq_gate=args.dq_gate)
     if args.areas:
         try:
             ctx.areas()
@@ -529,21 +545,21 @@ def _checks(args: argparse.Namespace, sources) -> int:
             print(f"wrote {path}")
             return 0
         if args.action == "run":
-            from lakehouse.quality.anomalies import run_checks
-            from lakehouse.quality.freshness import check_all
-            from lakehouse.quality.suites import run_all
+            from lakehouse.quality.gate import run_gated
 
-            rows = (qr.from_suites(run_all(store.con))
-                    + qr.from_freshness(check_all(store, sources))
-                    + qr.from_anomalies(run_checks(store.con)))
-            run = qr.record(store.con, rows)
+            gated = run_gated(store, sources, args.fail_fast, args.anomaly_severity)
+            run = qr.record(store.con, gated.rows)
             c = run.counts
             print(f"check run {run.check_run_id}: {c['pass']} pass, {c['warn']} warn, "
                   f"{c['fail']} fail, {c['skipped']} skipped")
-            for r in rows:
+            for r in gated.rows:
                 if r.status in ("fail", "warn"):
                     print(f"  {r.status.upper():<4} {r.check_type:<11} {r.target}: {r.check_name}")
-            return 1 if run.worst == "fail" else 0
+            if gated.stopped_at is not None:
+                s = gated.stopped_at
+                print(f"stopped early (fail-fast) at {s.check_type} {s.target}: {s.check_name}")
+            bad = gated.errors or (args.fail_on == "warn" and gated.warnings)
+            return 1 if bad else 0
         if args.action == "latest":
             data = qr.latest(store.con)
         elif args.action == "history":
@@ -595,7 +611,7 @@ def _anomalies(args: argparse.Namespace) -> int:
         if args.record:
             from lakehouse.quality.results import from_anomalies, record
 
-            record(store.con, from_anomalies(results))
+            record(store.con, from_anomalies(results, severity=args.severity))
     except ValueError as exc:
         log.error("%s", exc)
         return 1
@@ -611,9 +627,11 @@ def _anomalies(args: argparse.Namespace) -> int:
                 detail = f"only {r.history_points} baseline days"
             else:
                 detail = f"z={r.z:+.2f} vs mean {r.mean:g} (std {r.std:g}, n={r.history_points})"
-            flag = f"ANOMALY ({r.direction})" if r.status == "anomaly" else r.status
+            label = "ANOMALY" if args.severity == "error" else "WARN"
+            flag = f"{label} ({r.direction})" if r.status == "anomaly" else r.status
             print(f"{r.day}  {r.series:<34} {r.value:>8}  {flag}: {detail}")
-    return 1 if any(r.status == "anomaly" for r in results) else 0
+    anomalous = any(r.status == "anomaly" for r in results)
+    return 1 if anomalous and args.severity == "error" else 0
 
 
 def _freshness(args: argparse.Namespace, sources) -> int:
@@ -674,15 +692,18 @@ def _dq(args: argparse.Namespace) -> int:
                 print(f"{s.table}: skipped (table does not exist)")
                 continue
             ok = sum(r.passed for r in s.results)
-            print(f"{s.table}: {ok}/{len(s.results)} expectations passed")
+            extra = f" ({len(s.warnings)} warning(s))" if s.warnings else ""
+            print(f"{s.table}: {ok}/{len(s.results)} expectations passed{extra}")
             for r in s.failed:
                 detail = r.error or (
                     f"{r.failing_rows}/{r.total_rows} rows ({r.failing_share:.2%}), "
                     f"allowed {1 - r.mostly:.2%}"
                 )
                 sample = f" e.g. {', '.join(map(str, r.sample))}" if r.sample else ""
-                print(f"  FAIL {r.name}: {detail}{sample}")
-    return 0 if all(s.passed for s in suites) else 1
+                print(f"  {r.status.upper()} {r.name}: {detail}{sample}")
+    errors = any(s.errors for s in suites)
+    warnings = any(s.warnings for s in suites)
+    return 1 if errors or (args.fail_on == "warn" and warnings) else 0
 
 
 if __name__ == "__main__":

@@ -57,7 +57,8 @@ batch.
 | [freshness](freshness.md) | ok / warn / error | `pass` / `warn` / `fail` |
 | [anomalies](anomalies.md) | ok / anomaly / insufficient history | `pass` / `fail` / `skipped` |
 
-Severity levels (which failures should stop a pipeline) come in Milestone 26.
+Expectations with `severity="warn"` and anomalies recorded as warnings are stored as
+`warn` ([severity levels](severity.md)).
 
 ## History queries
 

@@ -91,7 +91,7 @@ def from_suites(suites: Iterable[SuiteResult]) -> list[ResultRow]:
             continue
         for r in s.results:
             rows.append(ResultRow(
-                "expectation", r.table, r.name, "pass" if r.passed else "fail",
+                "expectation", r.table, r.name, r.status,
                 float(r.failing_rows), r.to_dict()))
     return rows
 
@@ -104,8 +104,12 @@ def from_freshness(results: Iterable[FreshnessResult]) -> list[ResultRow]:
     ]
 
 
-def from_anomalies(results: Iterable[AnomalyResult]) -> list[ResultRow]:
-    status = {"ok": "pass", "anomaly": "fail", "insufficient_history": "skipped"}
+def from_anomalies(
+    results: Iterable[AnomalyResult], severity: str = "error"
+) -> list[ResultRow]:
+    """``severity="warn"`` records anomalies as ``warn`` instead of ``fail``."""
+    status = {"ok": "pass", "anomaly": "fail" if severity == "error" else "warn",
+              "insufficient_history": "skipped"}
     return [
         ResultRow("anomaly", r.series, f"z_score:{r.day.isoformat()}", status[r.status],
                   float(r.value), r.to_dict())

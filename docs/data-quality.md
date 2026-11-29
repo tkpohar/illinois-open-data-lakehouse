@@ -16,7 +16,8 @@ silver.crimes: 9/10 expectations passed
 silver.taxi_trips: skipped (table does not exist)
 ```
 
-The exit status is 1 if any expectation failed, so the command can gate a pipeline or CI.
+The exit status is 1 if any **error-severity** expectation failed (`--fail-on warn` also
+counts warnings), so the command can gate a pipeline or CI. See [severity](severity.md).
 
 ## Expectation types
 
@@ -73,4 +74,4 @@ Results can be stored and queried over time ([results and history](dq-results.md
 
 They are summarised in an [HTML report](dq-report.md).
 
-Coming next in this phase: fail-fast vs warn severities.
+Severities and fail-fast gating are described in [severity levels](severity.md).

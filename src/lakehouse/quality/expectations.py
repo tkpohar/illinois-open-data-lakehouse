@@ -12,7 +12,10 @@ Four expectation types cover the basics:
 ``Unique``, ``InRange`` and ``AcceptedValues`` ignore NULLs (that is ``NotNull``'s job).
 Every expectation counts its **failing rows**, keeps a small sample of offending values,
 and passes when the failing share is at most ``1 - mostly`` (``mostly=1.0``, the default,
-means "no failures"; ``mostly=0.99`` tolerates 1 %). See ``docs/data-quality.md``.
+means "no failures"; ``mostly=0.99`` tolerates 1 %).
+
+``severity`` says what a failure means: ``error`` (default) should stop a pipeline,
+``warn`` is reported but does not. See ``docs/data-quality.md`` and ``docs/severity.md``.
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from typing import Any
 import duckdb
 
 SAMPLE_SIZE = 5
+SEVERITIES = ("warn", "error")
 
 
 @dataclass
@@ -38,6 +42,14 @@ class ExpectationResult:
     mostly: float = 1.0
     sample: list[Any] = field(default_factory=list)
     error: str | None = None  # SQL error (e.g. missing column): counts as a failure
+    severity: str = "error"
+
+    @property
+    def status(self) -> str:
+        """``pass``, or ``warn`` / ``fail`` for a failure depending on severity."""
+        if self.passed:
+            return "pass"
+        return "warn" if self.severity == "warn" else "fail"
 
     @property
     def failing_share(self) -> float:
@@ -56,6 +68,8 @@ class ExpectationResult:
             "mostly": self.mostly,
             "sample": [str(v) for v in self.sample],
             "error": self.error,
+            "severity": self.severity,
+            "status": self.status,
         }
 
 
@@ -67,12 +81,15 @@ class Expectation:
     mostly: float = 1.0
     name: str | None = None
     description: str = ""
+    severity: str = "error"
 
     kind = "expectation"
 
     def __post_init__(self) -> None:
         if not 0.0 <= self.mostly <= 1.0:
             raise ValueError(f"mostly must be within [0, 1], got {self.mostly}")
+        if self.severity not in SEVERITIES:
+            raise ValueError(f"severity must be one of {SEVERITIES}, got {self.severity!r}")
 
     @property
     def columns(self) -> tuple[str, ...]:  # pragma: no cover - overridden
@@ -95,7 +112,8 @@ class Expectation:
 
     def run(self, con: duckdb.DuckDBPyConnection) -> ExpectationResult:
         result = ExpectationResult(
-            self.label, self.table, self.kind, self.columns, False, 0, 0, self.mostly
+            self.label, self.table, self.kind, self.columns, False, 0, 0, self.mostly,
+            severity=self.severity,
         )
         try:
             condition, params = self._failing_sql()

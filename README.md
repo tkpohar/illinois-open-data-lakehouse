@@ -30,6 +30,8 @@ Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
 All check results are stored with history (see [docs/dq-results.md](docs/dq-results.md))
 and rendered as an HTML report (see [docs/dq-report.md](docs/dq-report.md)).
+Checks are `error` (stop the pipeline) or `warn` (report only), with fail-fast runs and a
+silver DQ gate (see [docs/severity.md](docs/severity.md)).
 Every silver column is documented in the generated [data dictionary](docs/data-dictionary.md).
 Testing approach and the silver contract suite are described in [docs/testing.md](docs/testing.md).
 Key design decisions are recorded as ADRs in [docs/adr](docs/adr/README.md), starting with
@@ -69,6 +71,7 @@ lakehouse anomalies --seasonal                     # z-score checks on daily row
 lakehouse checks run                               # run all checks and store results
 lakehouse checks latest                            # current status, failure streaks
 lakehouse checks report                            # HTML data-quality report
+lakehouse silver --dq-gate                         # fail a build (and skip dependents) on DQ errors
 lakehouse geo crimes --areas areas.geojson         # validate coordinates, look up community areas
 lakehouse seed                                     # load reference data (community areas, districts)
 pytest -q                                          # run the test suite
