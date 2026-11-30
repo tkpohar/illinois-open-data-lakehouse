@@ -46,11 +46,11 @@ are flagged in [silver taxi](silver-taxi.md).
 
 Declared in `lakehouse.quality.suites.SUITES`:
 
-| Table | Expectations |
+| Table | Expectations (severity `error` unless marked **warn**) |
 |---|---|
-| `silver.crimes` | `not_null:crime_id`<br>`unique:crime_id`<br>`not_null:occurred_at` mostly 0.999<br>`in_range:occurred_at` [2001-01-01, ∞]<br>`in_range:year` [2001, 2100]<br>`in_range:community_area` [1, 77]<br>`in_range:ward` [1, 50]<br>`in_range:district` [1, 31]<br>`in_range:latitude` [41.6, 42.05] mostly 0.99<br>`in_range:longitude` [-87.95, -87.5] mostly 0.99 |
-| `silver.service_requests` | `not_null:sr_number`<br>`unique:sr_number`<br>`not_null:created_at`<br>`accepted_values:status` {OPEN, COMPLETED, CANCELED, UNKNOWN}<br>`in_range:community_area` [1, 77]<br>`in_range:ward` [1, 50]<br>`in_range:resolution_hours` [0, ∞]<br>`in_range:latitude` [41.6, 42.05] mostly 0.99<br>`in_range:longitude` [-87.95, -87.5] mostly 0.99 |
-| `silver.taxi_trips` | `not_null:trip_id`<br>`unique:trip_id`<br>`not_null:trip_start_at`<br>`in_range:pickup_community_area` [1, 77]<br>`in_range:dropoff_community_area` [1, 77]<br>`in_range:trip_seconds` [0, ∞] mostly 0.99<br>`in_range:fare` [0, ∞] mostly 0.99 |
+| `silver.crimes` | `not_null:crime_id`<br>`unique:crime_id`<br>`not_null:occurred_at` mostly 0.999 **warn**<br>`in_range:occurred_at` [2001-01-01, ∞]<br>`in_range:year` [2001, 2100]<br>`in_range:community_area` [1, 77]<br>`in_range:ward` [1, 50]<br>`in_range:district` [1, 31]<br>`in_range:latitude` [41.6, 42.05] mostly 0.99 **warn**<br>`in_range:longitude` [-87.95, -87.5] mostly 0.99 **warn** |
+| `silver.service_requests` | `not_null:sr_number`<br>`unique:sr_number`<br>`not_null:created_at`<br>`accepted_values:status` {OPEN, COMPLETED, CANCELED, UNKNOWN}<br>`in_range:community_area` [1, 77]<br>`in_range:ward` [1, 50]<br>`in_range:resolution_hours` [0, ∞]<br>`in_range:latitude` [41.6, 42.05] mostly 0.99 **warn**<br>`in_range:longitude` [-87.95, -87.5] mostly 0.99 **warn** |
+| `silver.taxi_trips` | `not_null:trip_id`<br>`unique:trip_id`<br>`not_null:trip_start_at`<br>`in_range:pickup_community_area` [1, 77]<br>`in_range:dropoff_community_area` [1, 77]<br>`in_range:trip_seconds` [0, ∞] mostly 0.99 **warn**<br>`in_range:fare` [0, ∞] mostly 0.99 **warn** |
 | `reference.community_areas` | `not_null:community_area`<br>`unique:community_area`<br>`in_range:community_area` [1, 77]<br>`not_null:name`<br>`unique:name` |
 | `reference.police_districts` | `not_null:district`<br>`unique:district`<br>`in_range:district` [1, 25]<br>`not_null:name` |
 

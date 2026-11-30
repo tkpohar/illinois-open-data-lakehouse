@@ -26,6 +26,7 @@ It is built step by step; see [ROADMAP.md](ROADMAP.md) for what's done and what'
 ```
 
 Data-quality expectations run per table with `lakehouse dq` (see [docs/data-quality.md](docs/data-quality.md)).
+Any table can be profiled column by column with `lakehouse profile` (see [docs/profiling.md](docs/profiling.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
 All check results are stored with history (see [docs/dq-results.md](docs/dq-results.md))
@@ -66,6 +67,7 @@ lakehouse silver crimes                            # one table (+ its downstream
 lakehouse silver --full-refresh                    # rebuild instead of processing only new rows
 lakehouse docs dictionary                          # regenerate docs/data-dictionary.md
 lakehouse dq                                       # run data-quality expectation suites
+lakehouse profile silver.crimes                    # column-by-column statistics
 lakehouse freshness                                # ingestion & data freshness per source
 lakehouse anomalies --seasonal                     # z-score checks on daily row counts
 lakehouse checks run                               # run all checks and store results

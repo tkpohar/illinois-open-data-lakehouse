@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-30 — Milestone 27: data profiling command (`lakehouse profile <table>`)
+- New `lakehouse.quality.profile`: one-pass column profiles for any table — nulls,
+  distinct values; min/max/mean/std/quartiles/zeros/negatives for numbers; ranges for
+  dates and timestamps; length stats and empty strings for text; true/false counts;
+  JSON and list columns handled; top-N most frequent values per column
+- Reproducible reservoir sampling (`--sample N`), column filter, `--top`, `--json`;
+  table names resolved via `information_schema` (bare names when unambiguous)
+- `docs/data-quality.md` suite table now marks warn-severity expectations
+- Docs: `docs/profiling.md`; tests in `tests/test_profile.py`
+
 ## 2026-11-29 — Milestone 26: fail-fast vs warn severity levels
 - Expectations take `severity="error"|"warn"`; results expose `status`
   (pass / warn / fail) and suites `errors` / `warnings`; tolerant (`mostly`) checks in the

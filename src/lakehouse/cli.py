@@ -181,6 +181,14 @@ def main(argv: list[str] | None = None) -> int:
     checks.add_argument("--anomaly-severity", choices=["warn", "error"], default="warn",
                         help="run: severity of row-count anomalies (default: warn)")
 
+    prof = sub.add_parser("profile", help="Profile the columns of a table")
+    prof.add_argument("table", help="e.g. silver.crimes, or an unambiguous table name")
+    prof.add_argument("--db", default=str(DEFAULT_DB))
+    prof.add_argument("--columns", nargs="+", default=None, help="Only these columns")
+    prof.add_argument("--top", type=int, default=5, help="Most frequent values per column")
+    prof.add_argument("--sample", type=int, default=None, help="Profile a sample of N rows")
+    prof.add_argument("--json", action="store_true")
+
     dq = sub.add_parser("dq", help="Run data-quality expectation suites")
     dq.add_argument("tables", nargs="*", metavar="TABLE", help="e.g. silver.crimes (default: all)")
     dq.add_argument("--db", default=str(DEFAULT_DB))
@@ -245,6 +253,23 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "dq":
         return _dq(args)
+
+    if args.command == "profile":
+        import json
+
+        from lakehouse.quality.profile import format_profile, profile_table
+
+        store = BronzeStore(args.db)
+        try:
+            result = profile_table(store.con, args.table, args.columns, args.top, args.sample)
+        except ValueError as exc:
+            log.error("%s", exc)
+            return 1
+        finally:
+            store.close()
+        print(json.dumps(result.to_dict(), indent=2, default=str) if args.json
+              else format_profile(result))
+        return 0
 
     if args.command == "anomalies":
         return _anomalies(args)
