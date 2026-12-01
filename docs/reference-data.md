@@ -44,7 +44,7 @@ JOIN reference.community_areas ca USING (community_area)
 GROUP BY 1 ORDER BY 2 DESC;
 ```
 
-Referential-integrity checks from silver to these tables come in Milestone 28. Every
+[Referential-integrity checks](referential-integrity.md) verify that silver codes exist here. Every
 load also records changes in `reference.<seed>_history` ([SCD Type 2](scd2.md)).
 
 ## Provenance and caveats
@@ -53,8 +53,8 @@ load also records changes in `reference.<seed>_history` ([SCD Type 2](scd2.md)).
   became 76 and Edgewater 77). Names use the city's usual spelling.
 - **Police districts.** These are the 22 districts in use today. Districts 13, 21 and 23
   were merged into neighbouring districts in 2012 and are **not** in the seed. Older crime
-  records that still carry those numbers, or the code 31, will show up as unmatched in
-  the integrity checks rather than being given guessed names.
+  records that still carry those numbers, or the code 31, show up as warnings in the
+  [integrity checks](referential-integrity.md) rather than being given guessed names.
 - The seeds were compiled from public City of Chicago and CPD information without live
   access to the data portal. Before relying on them for publication, compare them with
   the portal's *Boundaries – Community Areas* and *Boundaries – Police Districts*

@@ -174,7 +174,9 @@ def test_suite_detects_bad_silver_data():
     store.con.execute("UPDATE silver.crimes SET community_area = 99 WHERE crime_id = 13001001")
     suites = {s.table: s for s in run_all(store.con, ["silver.crimes", "silver.service_requests"])}
     assert [r.name for r in suites["silver.service_requests"].failed] == ["accepted_values:status"]
-    assert [r.name for r in suites["silver.crimes"].failed] == ["in_range:community_area"]
+    # 99 is out of range *and* not a known community area (referential integrity)
+    assert [r.name for r in suites["silver.crimes"].failed] == [
+        "in_range:community_area", "references:community_area->reference.community_areas"]
     assert suites["silver.crimes"].failed[0].sample == [99]
     store.close()
 

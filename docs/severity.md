@@ -19,7 +19,9 @@ Stored results ([results and history](dq-results.md)) map these to `fail` and `w
 - **error**: key columns (`not_null` / `unique` on IDs), accepted 311 statuses, value
   ranges that must always hold (community area 1–77, ward 1–50, …), and everything on the
   reference tables.
-- **warn**: every check that already tolerates some failure via `mostly`. That covers
+- **warn**: links from silver to police districts (retired districts appear in history;
+  see [referential integrity](referential-integrity.md)), and every check that already
+  tolerates some failure via `mostly`. That covers
   coordinates inside the Chicago box, taxi fares and durations, and missing crime
   timestamps. These are known imperfections that are handled downstream, by
   [geo cleanup](geo-cleanup.md) and [taxi outlier flags](silver-taxi.md).

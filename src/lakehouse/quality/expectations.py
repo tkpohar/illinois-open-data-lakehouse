@@ -7,6 +7,8 @@ Four expectation types cover the basics:
 ``Unique``          no two rows share the same (non-NULL) value(s)
 ``InRange``         values lie within ``[min, max]`` (either bound optional)
 ``AcceptedValues``  values are in a fixed set
+``References``      values exist in another table's key column (referential
+                    integrity); skipped when the reference table is missing
 ==================  ==========================================================
 
 ``Unique``, ``InRange`` and ``AcceptedValues`` ignore NULLs (that is ``NotNull``'s job).
@@ -43,10 +45,14 @@ class ExpectationResult:
     sample: list[Any] = field(default_factory=list)
     error: str | None = None  # SQL error (e.g. missing column): counts as a failure
     severity: str = "error"
+    skipped: bool = False  # the check could not apply (e.g. reference table missing)
+    note: str | None = None
 
     @property
     def status(self) -> str:
-        """``pass``, or ``warn`` / ``fail`` for a failure depending on severity."""
+        """``pass``/``skipped``, or ``warn``/``fail`` for a failure depending on severity."""
+        if self.skipped:
+            return "skipped"
         if self.passed:
             return "pass"
         return "warn" if self.severity == "warn" else "fail"
@@ -70,6 +76,8 @@ class ExpectationResult:
             "error": self.error,
             "severity": self.severity,
             "status": self.status,
+            "skipped": self.skipped,
+            "note": self.note,
         }
 
 
@@ -216,6 +224,61 @@ class AcceptedValues(Expectation):
     def _failing_sql(self) -> tuple[str, list[Any]]:
         marks = ", ".join("?" for _ in self.values)
         return f"{self.column} IS NOT NULL AND {self.column} NOT IN ({marks})", list(self.values)
+
+
+def _table_exists(con: duckdb.DuckDBPyConnection, table: str) -> bool:
+    schema, name = table.split(".", 1)
+    return bool(con.execute(
+        "SELECT count(*) FROM information_schema.tables WHERE table_schema = ? "
+        "AND table_name = ?", [schema, name]).fetchone()[0])
+
+
+@dataclass(frozen=True)
+class References(Expectation):
+    """Every non-NULL ``column`` value exists in ``ref_table.ref_column`` (a foreign key)."""
+
+    column: str = ""
+    ref_table: str = ""
+    ref_column: str = ""
+    kind = "references"
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if not (self.column and self.ref_table and self.ref_column):
+            raise ValueError("References needs column, ref_table and ref_column")
+
+    @property
+    def columns(self) -> tuple[str, ...]:
+        return (self.column,)
+
+    @property
+    def label(self) -> str:
+        return self.name or f"references:{self.column}->{self.ref_table}"
+
+    def _failing_sql(self) -> tuple[str, list[Any]]:
+        # NOT IN over the non-NULL keys only: a NULL key would make NOT IN pass everything.
+        return (
+            f"{self.column} IS NOT NULL AND {self.column} NOT IN "
+            f"(SELECT {self.ref_column} FROM {self.ref_table} "
+            f"WHERE {self.ref_column} IS NOT NULL)",
+            [],
+        )
+
+    def run(self, con: duckdb.DuckDBPyConnection) -> ExpectationResult:
+        if "." in self.ref_table and not _table_exists(con, self.ref_table):
+            return ExpectationResult(
+                self.label, self.table, self.kind, self.columns, True, 0, 0, self.mostly,
+                severity=self.severity, skipped=True,
+                note=f"{self.ref_table} does not exist (run `lakehouse seed`)",
+            )
+        return super().run(con)
+
+
+def references(
+    table: str, column: str, ref_table: str, ref_column: str | None = None, **kw
+) -> References:
+    return References(table, column=column, ref_table=ref_table,
+                      ref_column=ref_column or column, **kw)
 
 
 def not_null(table: str, column: str, **kw) -> NotNull:

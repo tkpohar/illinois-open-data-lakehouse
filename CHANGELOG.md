@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-01 — Milestone 28: referential integrity checks silver → reference data
+- New `References` expectation (`references(table, col, ref_table, ref_col)`): counts and
+  samples orphan values; NULL-safe against NULL keys in the reference; skipped (not
+  failed) when the reference table has not been seeded; expectation results gain
+  `skipped` / `note`
+- Suites check community areas (crimes, 311, taxi pickup/dropoff) against
+  `reference.community_areas` as **error**, and police districts (crimes, 311) against
+  `reference.police_districts` as **warn**, since retired districts appear in history
+- `lakehouse dq` reports skipped checks; the M21 test that plants an out-of-range
+  community area now also expects the new integrity failure
+- Docs: `docs/referential-integrity.md`; tests in `tests/test_referential_integrity.py`
+
 ## 2026-11-30 — Milestone 27: data profiling command (`lakehouse profile <table>`)
 - New `lakehouse.quality.profile`: one-pass column profiles for any table — nulls,
   distinct values; min/max/mean/std/quartiles/zeros/negatives for numbers; ranges for

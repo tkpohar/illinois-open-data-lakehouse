@@ -27,6 +27,7 @@ It is built step by step; see [ROADMAP.md](ROADMAP.md) for what's done and what'
 
 Data-quality expectations run per table with `lakehouse dq` (see [docs/data-quality.md](docs/data-quality.md)).
 Any table can be profiled column by column with `lakehouse profile` (see [docs/profiling.md](docs/profiling.md)).
+Silver codes are checked against reference data (see [docs/referential-integrity.md](docs/referential-integrity.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
 All check results are stored with history (see [docs/dq-results.md](docs/dq-results.md))

@@ -716,9 +716,12 @@ def _dq(args: argparse.Namespace) -> int:
             if s.skipped:
                 print(f"{s.table}: skipped (table does not exist)")
                 continue
-            ok = sum(r.passed for r in s.results)
+            ran = [r for r in s.results if not r.skipped]
+            ok = sum(r.passed for r in ran)
             extra = f" ({len(s.warnings)} warning(s))" if s.warnings else ""
-            print(f"{s.table}: {ok}/{len(s.results)} expectations passed{extra}")
+            if s.skipped_checks:
+                extra += f" ({len(s.skipped_checks)} skipped)"
+            print(f"{s.table}: {ok}/{len(ran)} expectations passed{extra}")
             for r in s.failed:
                 detail = r.error or (
                     f"{r.failing_rows}/{r.total_rows} rows ({r.failing_share:.2%}), "

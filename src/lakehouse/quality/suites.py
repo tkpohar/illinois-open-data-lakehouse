@@ -4,6 +4,10 @@ A suite runs only if its table exists; otherwise it is reported as skipped. The 
 encode what must hold for each silver and reference table. Tolerances (``mostly``) are
 used where real open data is known to be imperfect, e.g. coordinates; those checks are
 ``severity="warn"``. Keys, statuses and reference data are ``error`` (the default).
+
+Referential integrity to the reference tables (``references``): community areas are
+``error`` (all 77 are seeded); police districts are ``warn`` because historical records
+legitimately carry districts retired in 2012 (13, 21, 23), which the seed omits.
 """
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ from lakehouse.quality.expectations import (
     accepted_values,
     in_range,
     not_null,
+    references,
     unique,
 )
 from lakehouse.silver.geo import CHICAGO_BBOX
@@ -42,6 +47,8 @@ SUITES: dict[str, list[Expectation]] = {
         in_range(C, "district", 1, 31),
         in_range(C, "latitude", *_LAT, mostly=0.99, severity="warn"),
         in_range(C, "longitude", *_LON, mostly=0.99, severity="warn"),
+        references(C, "community_area", CA),
+        references(C, "district", PD, severity="warn"),
     ],
     SR: [
         not_null(SR, "sr_number"),
@@ -53,6 +60,8 @@ SUITES: dict[str, list[Expectation]] = {
         in_range(SR, "resolution_hours", 0),
         in_range(SR, "latitude", *_LAT, mostly=0.99, severity="warn"),
         in_range(SR, "longitude", *_LON, mostly=0.99, severity="warn"),
+        references(SR, "community_area", CA),
+        references(SR, "police_district", PD, "district", severity="warn"),
     ],
     TX: [
         not_null(TX, "trip_id"),
@@ -62,6 +71,8 @@ SUITES: dict[str, list[Expectation]] = {
         in_range(TX, "dropoff_community_area", 1, 77),
         in_range(TX, "trip_seconds", 0, mostly=0.99, severity="warn"),
         in_range(TX, "fare", 0, mostly=0.99, severity="warn"),
+        references(TX, "pickup_community_area", CA, "community_area"),
+        references(TX, "dropoff_community_area", CA, "community_area"),
     ],
     CA: [
         not_null(CA, "community_area"),
@@ -92,6 +103,10 @@ class SuiteResult:
     @property
     def failed(self) -> list[ExpectationResult]:
         return [r for r in self.results if not r.passed]
+
+    @property
+    def skipped_checks(self) -> list[ExpectationResult]:
+        return [r for r in self.results if r.skipped]
 
     @property
     def errors(self) -> list[ExpectationResult]:
