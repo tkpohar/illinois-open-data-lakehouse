@@ -1,0 +1,5 @@
+{
+  "silver.taxi_trips": {
+    "in_range:fare": "warn"
+  }
+}

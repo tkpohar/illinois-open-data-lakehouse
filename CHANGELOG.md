@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-02 — Milestone 29: DQ checks in CI on fixture data
+- New `lakehouse.fixtures` and `lakehouse fixtures [--dir] [--no-seed]`: write every
+  offline fixture into bronze through the normal write path and load the seeds
+- New `lakehouse.quality.baseline`: snapshot of expected non-passing results; `compare()`
+  reports **new** findings (worse than the baseline) and **resolved** ones (stale
+  baseline); `lakehouse dq --baseline PATH` / `--write-baseline PATH`
+- Committed `tests/fixtures/dq_baseline.json` (the taxi fixture's deliberate negative
+  fare warning)
+- New CI job `data-quality`: fixtures → `silver --dq-gate` → `dq --baseline` → HTML
+  report uploaded as the `dq-report` artifact
+- Fix found by the new tests: an empty `sources` mapping was treated as "use defaults"
+- Docs: `docs/ci-data-quality.md`; tests in `tests/test_ci_data_quality.py`
+
 ## 2026-12-01 — Milestone 28: referential integrity checks silver → reference data
 - New `References` expectation (`references(table, col, ref_table, ref_col)`): counts and
   samples orphan values; NULL-safe against NULL keys in the reference; skipped (not

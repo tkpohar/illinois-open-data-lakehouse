@@ -195,6 +195,15 @@ def main(argv: list[str] | None = None) -> int:
     dq.add_argument("--json", action="store_true", help="Print results as JSON")
     dq.add_argument("--fail-on", choices=["warn", "error"], default="error",
                     help="Exit 1 on failures of this severity or worse (default: error)")
+    dq.add_argument("--baseline", default=None,
+                    help="Expected findings (JSON); exit 1 on new or resolved findings")
+    dq.add_argument("--write-baseline", default=None, metavar="PATH",
+                    help="Write the current findings as a baseline and exit 0")
+
+    fix = sub.add_parser("fixtures", help="Load the offline test fixtures (and seeds) into a DB")
+    fix.add_argument("--db", default=str(DEFAULT_DB))
+    fix.add_argument("--dir", default=None, help="Fixture directory (default: tests/fixtures)")
+    fix.add_argument("--no-seed", action="store_true", help="Do not load reference seeds")
     dq.add_argument("--record", action="store_true", help="Store results in quality.results")
 
     docs = sub.add_parser("docs", help="Generate documentation from code")
@@ -253,6 +262,24 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "dq":
         return _dq(args)
+
+    if args.command == "fixtures":
+        from lakehouse.fixtures import DEFAULT_FIXTURES, load_fixtures
+
+        store = BronzeStore(args.db)
+        try:
+            written = load_fixtures(store, args.dir or DEFAULT_FIXTURES, sources)
+            seeded = [] if args.no_seed else load_all(store)
+        except (OSError, ValueError) as exc:
+            log.error("%s", exc)
+            return 1
+        finally:
+            store.close()
+        for name, n in written.items():
+            print(f"bronze.{name}: {n} fixture records")
+        for r in seeded:
+            print(f"{r.table}: {r.rows} rows")
+        return 0
 
     if args.command == "profile":
         import json
@@ -729,6 +756,24 @@ def _dq(args: argparse.Namespace) -> int:
                 )
                 sample = f" e.g. {', '.join(map(str, r.sample))}" if r.sample else ""
                 print(f"  {r.status.upper()} {r.name}: {detail}{sample}")
+    if args.write_baseline:
+        from lakehouse.quality import baseline
+
+        snap = baseline.save(args.write_baseline, suites)
+        n = sum(len(c) for c in snap.values())
+        print(f"wrote baseline with {n} expected finding(s) to {args.write_baseline}")
+        return 0
+    if args.baseline:
+        from lakehouse.quality import baseline
+
+        diff = baseline.compare(suites, baseline.load(args.baseline))
+        for table, check, was, now in diff.new:
+            print(f"NEW      {table}: {check} ({was} -> {now})")
+        for table, check, was, now in diff.resolved:
+            print(f"RESOLVED {table}: {check} ({was} -> {now}); update the baseline")
+        print("baseline: matches" if diff.clean else
+              f"baseline: {len(diff.new)} new, {len(diff.resolved)} resolved")
+        return 0 if diff.clean else 1
     errors = any(s.errors for s in suites)
     warnings = any(s.warnings for s in suites)
     return 1 if errors or (args.fail_on == "warn" and warnings) else 0

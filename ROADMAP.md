@@ -36,7 +36,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 26. Fail-fast vs warn severity levels
 - [x] 27. Data profiling command (`lakehouse profile <table>`)
 - [x] 28. Referential integrity checks silver → reference data
-- [ ] 29. DQ checks in CI on fixture data
+- [x] 29. DQ checks in CI on fixture data
 - [ ] 30. Docs: data-quality playbook
 
 ## Phase 4 — Gold layer (dimensional modeling)

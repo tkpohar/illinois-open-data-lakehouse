@@ -23,3 +23,28 @@ jobs:
       - run: pytest -q --cov=lakehouse --cov-report=term
       - name: Silver coverage gate (>= 95%)
         run: coverage report --include="src/lakehouse/silver/*" --fail-under=95
+
+  data-quality:
+    # Builds a lakehouse from the offline fixtures through the real CLI and checks data
+    # quality against the committed baseline (docs/ci-data-quality.md).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Load fixtures and reference seeds
+        run: lakehouse fixtures --db ci.duckdb
+      - name: Build silver with the DQ gate
+        run: lakehouse silver --db ci.duckdb --dq-gate
+      - name: Data quality matches the baseline
+        run: lakehouse dq --db ci.duckdb --record --baseline tests/fixtures/dq_baseline.json
+      - name: HTML data-quality report
+        if: always()
+        run: lakehouse checks report --db ci.duckdb --out dq-report.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dq-report
+          path: dq-report.html

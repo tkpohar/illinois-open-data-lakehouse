@@ -28,6 +28,8 @@ It is built step by step; see [ROADMAP.md](ROADMAP.md) for what's done and what'
 Data-quality expectations run per table with `lakehouse dq` (see [docs/data-quality.md](docs/data-quality.md)).
 Any table can be profiled column by column with `lakehouse profile` (see [docs/profiling.md](docs/profiling.md)).
 Silver codes are checked against reference data (see [docs/referential-integrity.md](docs/referential-integrity.md)).
+CI rebuilds the lakehouse from fixtures and checks data quality against a baseline
+(see [docs/ci-data-quality.md](docs/ci-data-quality.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
 All check results are stored with history (see [docs/dq-results.md](docs/dq-results.md))
@@ -75,6 +77,7 @@ lakehouse checks run                               # run all checks and store re
 lakehouse checks latest                            # current status, failure streaks
 lakehouse checks report                            # HTML data-quality report
 lakehouse silver --dq-gate                         # fail a build (and skip dependents) on DQ errors
+lakehouse fixtures --db ci.duckdb                  # offline fixtures -> bronze (used by CI)
 lakehouse geo crimes --areas areas.geojson         # validate coordinates, look up community areas
 lakehouse seed                                     # load reference data (community areas, districts)
 pytest -q                                          # run the test suite
@@ -127,6 +130,7 @@ src/lakehouse/
   quality/                data-quality expectations & suites
   reference.py            seed loading into the reference schema
   scd.py                  SCD Type 2 history helper
+  fixtures.py             load offline fixtures into bronze
   cli.py                  `lakehouse` command
 seeds/                    reference-data CSVs
 tests/                    unit tests (offline, fixture-based)
