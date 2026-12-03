@@ -76,3 +76,4 @@ Results can be stored and queried over time ([results and history](dq-results.md
 They are summarised in an [HTML report](dq-report.md).
 
 Severities and fail-fast gating are described in [severity levels](severity.md).
+What to do when a check fires: the [data-quality playbook](dq-playbook.md).

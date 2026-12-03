@@ -43,6 +43,13 @@ normalisation and outlier flags.
 The typing layer also has edge-case matrices for every column kind (`int` accepts
 `"12.0"` and `"1e3"` but rejects `"12.5"`; `code` pads and truncates to its width; and so on).
 
+## Documentation tests
+
+`tests/test_docs.py` checks that relative links resolve and ADRs are well formed.
+`tests/test_doc_commands.py` parses every `lakehouse ...` command shown in a `bash` block
+of the README or the docs with the real CLI parser, so documented commands, flags and
+choices cannot drift from the code.
+
 ## Adding a silver table
 
 1. Write the module (`COLUMNS`, optional `DERIVED` / `QUALITY_CHECKS`, `build()`).

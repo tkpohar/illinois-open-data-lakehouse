@@ -30,6 +30,7 @@ Any table can be profiled column by column with `lakehouse profile` (see [docs/p
 Silver codes are checked against reference data (see [docs/referential-integrity.md](docs/referential-integrity.md)).
 CI rebuilds the lakehouse from fixtures and checks data quality against a baseline
 (see [docs/ci-data-quality.md](docs/ci-data-quality.md)).
+What to do when a check fires is in the [data-quality playbook](docs/dq-playbook.md).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
 All check results are stored with history (see [docs/dq-results.md](docs/dq-results.md))

@@ -24,7 +24,8 @@ log = logging.getLogger("lakehouse.cli")
 
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """The full ``lakehouse`` argument parser (also used to validate commands in the docs)."""
     parser = argparse.ArgumentParser(prog="lakehouse")
     parser.add_argument(
         "--log-json", action="store_true", help="Emit logs as JSON lines (one object per line)"
@@ -213,6 +214,11 @@ def main(argv: list[str] | None = None) -> int:
         "--check", action="store_true", help="Exit 1 if the file is stale instead of writing"
     )
 
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
     args = parser.parse_args(argv)
     configure_logging(level=args.log_level.upper(), json_output=args.log_json)
     sources = load_sources()

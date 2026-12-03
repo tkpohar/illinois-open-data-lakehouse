@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-03 — Milestone 30: data-quality playbook (Phase 3 complete)
+- New `docs/dq-playbook.md`: daily routine, triage by severity and streak, runbooks per
+  check (keys, ranges/accepted values, referential integrity, ingestion and data
+  freshness, row-count anomalies, a stopped DQ gate, a failing CI baseline), how to change
+  thresholds and add checks, and a "where to look" command index
+- New `tests/test_doc_commands.py`: every `lakehouse ...` command in a `bash` block of the
+  README or any doc must parse with the real CLI (111 commands today)
+- `lakehouse.cli.build_parser()` split out of `main()` so the parser can be reused
+
 ## 2026-12-02 — Milestone 29: DQ checks in CI on fixture data
 - New `lakehouse.fixtures` and `lakehouse fixtures [--dir] [--no-seed]`: write every
   offline fixture into bronze through the normal write path and load the seeds
