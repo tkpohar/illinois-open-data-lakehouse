@@ -214,6 +214,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--check", action="store_true", help="Exit 1 if the file is stale instead of writing"
     )
 
+    gold = sub.add_parser("gold", help="Build gold-layer tables")
+    gold.add_argument("what", choices=["dates"], help="dates: gold.dim_date + gold.dim_time")
+    gold.add_argument("--db", default=str(DEFAULT_DB))
+    gold.add_argument("--start", default=None, help="dim_date first day (default 2001-01-01)")
+    gold.add_argument("--end", default=None, help="dim_date last day (default: end of next year)")
+
     return parser
 
 
@@ -268,6 +274,26 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "dq":
         return _dq(args)
+
+    if args.command == "gold":
+        from datetime import date
+
+        from lakehouse.gold.dates import DEFAULT_START, build_dim_date, build_dim_time
+
+        store = BronzeStore(args.db)
+        try:
+            start = date.fromisoformat(args.start) if args.start else DEFAULT_START
+            end = date.fromisoformat(args.end) if args.end else None
+            d = build_dim_date(store.con, start, end)
+            t = build_dim_time(store.con)
+        except ValueError as exc:
+            log.error("%s", exc)
+            return 1
+        finally:
+            store.close()
+        print(f"{d.table}: {d.rows} rows ({d.start} .. {d.end}, plus unknown member)")
+        print(f"{t.table}: {t.rows} rows (one per minute, plus unknown member)")
+        return 0
 
     if args.command == "fixtures":
         from lakehouse.fixtures import DEFAULT_FIXTURES, load_fixtures

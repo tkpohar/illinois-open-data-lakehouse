@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-04 — Milestone 31: date & time dimensions
+- New `lakehouse.gold` package. `gold.dim_date`: one row per day (default
+  2001-01-01 to the end of next year) with `YYYYMMDD` keys, calendar and ISO attributes,
+  period starts, weekend and working-day flags, and US federal holidays on their actual
+  and observed dates
+- `gold.dim_time`: one row per minute (`HHMM` keys) with 12-hour clock, quarter-hour
+  bucket, period of day, business-hours and overnight flags
+- Unknown members (`-1`) and `date_key_sql` / `time_key_sql` helpers so every fact row
+  joins, even with a missing timestamp
+- New `lakehouse.gold.holidays`: rule-based federal holidays (MLK Day from 1986,
+  Juneteenth from 2021) and the weekend-observance rule
+- CLI: `lakehouse gold dates [--start] [--end]`
+- Docs: `docs/gold-dates.md`; tests in `tests/test_gold_dates.py`
+
 ## 2026-12-03 — Milestone 30: data-quality playbook (Phase 3 complete)
 - New `docs/dq-playbook.md`: daily routine, triage by severity and streak, runbooks per
   check (keys, ranges/accepted values, referential integrity, ingestion and data

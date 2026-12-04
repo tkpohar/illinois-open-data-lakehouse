@@ -31,6 +31,7 @@ Silver codes are checked against reference data (see [docs/referential-integrity
 CI rebuilds the lakehouse from fixtures and checks data quality against a baseline
 (see [docs/ci-data-quality.md](docs/ci-data-quality.md)).
 What to do when a check fires is in the [data-quality playbook](docs/dq-playbook.md).
+The gold star schema starts with date and time dimensions (see [docs/gold-dates.md](docs/gold-dates.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
 All check results are stored with history (see [docs/dq-results.md](docs/dq-results.md))
@@ -79,6 +80,7 @@ lakehouse checks latest                            # current status, failure str
 lakehouse checks report                            # HTML data-quality report
 lakehouse silver --dq-gate                         # fail a build (and skip dependents) on DQ errors
 lakehouse fixtures --db ci.duckdb                  # offline fixtures -> bronze (used by CI)
+lakehouse gold dates                               # gold.dim_date + gold.dim_time
 lakehouse geo crimes --areas areas.geojson         # validate coordinates, look up community areas
 lakehouse seed                                     # load reference data (community areas, districts)
 pytest -q                                          # run the test suite
@@ -132,6 +134,8 @@ src/lakehouse/
   reference.py            seed loading into the reference schema
   scd.py                  SCD Type 2 history helper
   fixtures.py             load offline fixtures into bronze
+  gold/dates.py           date & time dimensions (gold)
+  gold/holidays.py        US federal holiday rules
   cli.py                  `lakehouse` command
 seeds/                    reference-data CSVs
 tests/                    unit tests (offline, fixture-based)
