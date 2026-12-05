@@ -215,7 +215,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     gold = sub.add_parser("gold", help="Build gold-layer tables")
-    gold.add_argument("what", choices=["dates"], help="dates: gold.dim_date + gold.dim_time")
+    gold.add_argument(
+        "what", choices=["dates", "locations"],
+        help="dates: gold.dim_date + gold.dim_time; locations: community area, district, "
+        "ward and combined location dimensions",
+    )
     gold.add_argument("--db", default=str(DEFAULT_DB))
     gold.add_argument("--start", default=None, help="dim_date first day (default 2001-01-01)")
     gold.add_argument("--end", default=None, help="dim_date last day (default: end of next year)")
@@ -274,6 +278,25 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "dq":
         return _dq(args)
+
+    if args.command == "gold" and args.what == "locations":
+        from lakehouse.gold.locations import build_locations
+        from lakehouse.silver.typing import MissingInputError
+
+        store = BronzeStore(args.db)
+        try:
+            res = build_locations(store.con)
+        except MissingInputError as exc:
+            log.error("%s", exc)
+            return 1
+        finally:
+            store.close()
+        for table, n in res.rows.items():
+            print(f"{table}: {n} rows")
+        print(f"  from: {', '.join(res.sources) or 'no silver tables yet'}")
+        if res.unseeded_districts:
+            print(f"  districts in silver but not in the seed: {res.unseeded_districts}")
+        return 0
 
     if args.command == "gold":
         from datetime import date

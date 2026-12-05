@@ -41,7 +41,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 
 ## Phase 4 — Gold layer (dimensional modeling)
 - [x] 31. Date & time dimensions
-- [ ] 32. Location dimension (community area, district, ward)
+- [x] 32. Location dimension (community area, district, ward)
 - [ ] 33. Crime-type dimension
 - [ ] 34. fact_crime_incidents
 - [ ] 35. fact_service_requests (311) with resolution time

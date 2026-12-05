@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-05 — Milestone 32: location dimension (community area, district, ward)
+- New `lakehouse.gold.locations`: `gold.dim_community_area` (77 areas),
+  `gold.dim_police_district` (current districts plus any other district found in silver,
+  flagged `is_current = FALSE`) and `gold.dim_ward` (1–50), each with an unknown member
+- `gold.dim_location`: one row per (area, district, ward) combination occurring in
+  crimes, 311 and taxi pickup/dropoff, with names and keys into the single-geography
+  dimensions; computed `location_key = area*10000 + district*100 + ward` (invalid or
+  unknown parts → 0) via `location_key_sql`, so every silver row joins
+- CLI: `lakehouse gold locations`
+- Docs: `docs/gold-locations.md`; tests in `tests/test_gold_locations.py`
+
 ## 2026-12-04 — Milestone 31: date & time dimensions
 - New `lakehouse.gold` package. `gold.dim_date`: one row per day (default
   2001-01-01 to the end of next year) with `YYYYMMDD` keys, calendar and ISO attributes,
