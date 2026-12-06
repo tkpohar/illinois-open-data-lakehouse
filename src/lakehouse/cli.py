@@ -216,9 +216,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     gold = sub.add_parser("gold", help="Build gold-layer tables")
     gold.add_argument(
-        "what", choices=["dates", "locations"],
+        "what", choices=["dates", "locations", "crime-types"],
         help="dates: gold.dim_date + gold.dim_time; locations: community area, district, "
-        "ward and combined location dimensions",
+        "ward and combined location dimensions; crime-types: gold.dim_crime_type",
     )
     gold.add_argument("--db", default=str(DEFAULT_DB))
     gold.add_argument("--start", default=None, help="dim_date first day (default 2001-01-01)")
@@ -278,6 +278,26 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "dq":
         return _dq(args)
+
+    if args.command == "gold" and args.what == "crime-types":
+        from lakehouse.gold.crime_types import build_crime_types
+        from lakehouse.silver.typing import MissingInputError
+
+        store = BronzeStore(args.db)
+        try:
+            res = build_crime_types(store.con)
+        except MissingInputError as exc:
+            log.error("%s", exc)
+            return 1
+        finally:
+            store.close()
+        cats = ", ".join(f"{k}={v}" for k, v in res.categories.items())
+        print(f"gold.dim_crime_type: {res.rows} rows ({cats})")
+        if res.missing_fbi_code:
+            print(f"  {res.missing_fbi_code} crime type(s) without an FBI code")
+        if res.unknown_fbi_codes:
+            print(f"  FBI codes not in the mapping: {', '.join(res.unknown_fbi_codes)}")
+        return 0
 
     if args.command == "gold" and args.what == "locations":
         from lakehouse.gold.locations import build_locations

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-06 — Milestone 33: crime-type dimension
+- New `gold.dim_crime_type` (`lakehouse.gold.crime_types`): one row per (IUCR, primary
+  type, description) combination in `silver.crimes` plus an unknown member, with a
+  deterministic MD5-derived `crime_type_key` (`crime_type_key_sql`)
+- Most frequent FBI code per combination (normalised, e.g. `6` → `06`), FBI description,
+  UCR part, `is_index_crime` and a `violent` / `property` / `other` category from the 26
+  CPD FBI codes; falls back to unambiguous primary types (never ASSAULT/BATTERY) and
+  records `category_source`; reports unknown FBI codes and combinations without one
+- CLI: `lakehouse gold crime-types`
+- Docs: `docs/gold-crime-types.md`; tests in `tests/test_gold_crime_types.py`
+
 ## 2026-12-05 — Milestone 32: location dimension (community area, district, ward)
 - New `lakehouse.gold.locations`: `gold.dim_community_area` (77 areas),
   `gold.dim_police_district` (current districts plus any other district found in silver,
