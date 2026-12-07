@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-07 — Milestone 34: fact_crime_incidents
+- New `gold.fact_crime_incidents` (`lakehouse.gold.facts`): one row per crime from
+  `silver.crimes` with `date_key`, `time_key`, `location_key` and `crime_type_key`
+  computed by the shared key helpers, additive `incident_count` / `arrest_count` /
+  `domestic_count`, crime detail and lineage
+- Keys not present in their dimension are moved to the unknown member and counted, so
+  inner joins to every dimension keep every crime (tested)
+- New `lakehouse.gold.build.build_all`: dates → locations → crime types → facts, skipping
+  steps with missing inputs and their dependents
+- CLI: `lakehouse gold crimes` and `lakehouse gold all`
+- Docs: `docs/gold-facts.md`; tests in `tests/test_gold_facts.py`
+
 ## 2026-12-06 — Milestone 33: crime-type dimension
 - New `gold.dim_crime_type` (`lakehouse.gold.crime_types`): one row per (IUCR, primary
   type, description) combination in `silver.crimes` plus an unknown member, with a

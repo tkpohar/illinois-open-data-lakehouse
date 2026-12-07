@@ -1,0 +1,43 @@
+"""Build the whole gold layer in dependency order: dimensions first, then facts."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import duckdb
+
+from lakehouse.gold.crime_types import build_crime_types
+from lakehouse.gold.dates import build_dim_date, build_dim_time
+from lakehouse.gold.facts import build_fact_crime_incidents
+from lakehouse.gold.locations import build_locations
+from lakehouse.silver.typing import MissingInputError
+
+
+@dataclass
+class GoldBuild:
+    results: dict[str, Any] = field(default_factory=dict)
+    skipped: dict[str, str] = field(default_factory=dict)  # step -> reason
+
+
+def build_all(con: duckdb.DuckDBPyConnection) -> GoldBuild:
+    """Dimensions, then facts. A step whose inputs are missing is skipped with the reason;
+    steps that depend on it are skipped too."""
+    out = GoldBuild()
+    steps = [
+        ("dates", lambda: (build_dim_date(con), build_dim_time(con)), ()),
+        ("locations", lambda: build_locations(con), ()),
+        ("crime_types", lambda: build_crime_types(con), ()),
+        ("fact_crime_incidents", lambda: build_fact_crime_incidents(con),
+         ("dates", "locations", "crime_types")),
+    ]
+    for name, run, deps in steps:
+        blocked = [d for d in deps if d in out.skipped]
+        if blocked:
+            out.skipped[name] = f"needs {', '.join(blocked)}"
+            continue
+        try:
+            out.results[name] = run()
+        except MissingInputError as exc:
+            out.skipped[name] = str(exc)
+    return out

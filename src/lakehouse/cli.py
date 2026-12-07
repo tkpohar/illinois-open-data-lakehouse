@@ -216,9 +216,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     gold = sub.add_parser("gold", help="Build gold-layer tables")
     gold.add_argument(
-        "what", choices=["dates", "locations", "crime-types"],
+        "what", choices=["dates", "locations", "crime-types", "crimes", "all"],
         help="dates: gold.dim_date + gold.dim_time; locations: community area, district, "
-        "ward and combined location dimensions; crime-types: gold.dim_crime_type",
+        "ward and combined location dimensions; crime-types: gold.dim_crime_type; "
+        "crimes: gold.fact_crime_incidents; all: every dimension, then the facts",
     )
     gold.add_argument("--db", default=str(DEFAULT_DB))
     gold.add_argument("--start", default=None, help="dim_date first day (default 2001-01-01)")
@@ -278,6 +279,44 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "dq":
         return _dq(args)
+
+    if args.command == "gold" and args.what in ("crimes", "all"):
+        from lakehouse.gold.build import build_all
+        from lakehouse.gold.facts import build_fact_crime_incidents
+        from lakehouse.silver.typing import MissingInputError
+
+        store = BronzeStore(args.db)
+        try:
+            if args.what == "crimes":
+                try:
+                    results = {"fact_crime_incidents": build_fact_crime_incidents(store.con)}
+                except MissingInputError as exc:
+                    log.error("%s", exc)
+                    return 1
+                skipped = {}
+            else:
+                built = build_all(store.con)
+                results, skipped = built.results, built.skipped
+        finally:
+            store.close()
+        for name, res in results.items():
+            if name == "dates":
+                print(f"gold.dim_date: {res[0].rows} rows; gold.dim_time: {res[1].rows} rows")
+            elif name == "locations":
+                print(", ".join(f"{t}: {n} rows" for t, n in res.rows.items()))
+            elif name == "crime_types":
+                print(f"gold.dim_crime_type: {res.rows} rows")
+            else:
+                print(f"{res.table}: {res.rows} rows")
+                moved = {k: v for k, v in res.remapped.items() if v}
+                if moved:
+                    print(f"  keys not in their dimension, set to unknown: {moved}")
+                unk = {k: v for k, v in res.unknown.items() if v}
+                if unk:
+                    print(f"  rows on unknown members: {unk}")
+        for name, reason in skipped.items():
+            print(f"[skipped] {name}: {reason}")
+        return 0  # missing inputs are skips (like `lakehouse silver`), not failures
 
     if args.command == "gold" and args.what == "crime-types":
         from lakehouse.gold.crime_types import build_crime_types

@@ -43,7 +43,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 31. Date & time dimensions
 - [x] 32. Location dimension (community area, district, ward)
 - [x] 33. Crime-type dimension
-- [ ] 34. fact_crime_incidents
+- [x] 34. fact_crime_incidents
 - [ ] 35. fact_service_requests (311) with resolution time
 - [ ] 36. fact_taxi_trips
 - [ ] 37. Aggregates: daily crime by community area
