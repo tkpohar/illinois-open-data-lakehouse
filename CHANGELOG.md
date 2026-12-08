@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-08 — Milestone 35: fact_service_requests (311) with resolution time
+- New `gold.fact_service_requests` (`lakehouse.gold.facts`): one row per 311 request from
+  `silver.service_requests` with `created_date_key`, `created_time_key`, `location_key`
+  and `closed_date_key` (a second role of `dim_date`; -1 while the request is open)
+- Measures: `resolution_hours`, `request_count`, `open_count`, `completed_count`,
+  `canceled_count`, `duplicate_count`, `resolved_count` (the denominator for average
+  resolution time) and `resolved_within_sla_count` (resolved in at most 72 hours)
+- Fact builds share one helper (`_build_fact`): input checks, one transaction, keys
+  missing from their dimension moved to the unknown member and counted
+- `build_all` builds the 311 fact after dates and locations; CLI `lakehouse gold requests`
+- Docs: 311 section in `docs/gold-facts.md`; tests in `tests/test_gold_service_requests.py`
+
 ## 2026-12-07 — Milestone 34: fact_crime_incidents
 - New `gold.fact_crime_incidents` (`lakehouse.gold.facts`): one row per crime from
   `silver.crimes` with `date_key`, `time_key`, `location_key` and `crime_type_key`

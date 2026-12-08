@@ -9,7 +9,7 @@ import duckdb
 
 from lakehouse.gold.crime_types import build_crime_types
 from lakehouse.gold.dates import build_dim_date, build_dim_time
-from lakehouse.gold.facts import build_fact_crime_incidents
+from lakehouse.gold.facts import build_fact_crime_incidents, build_fact_service_requests
 from lakehouse.gold.locations import build_locations
 from lakehouse.silver.typing import MissingInputError
 
@@ -30,6 +30,8 @@ def build_all(con: duckdb.DuckDBPyConnection) -> GoldBuild:
         ("crime_types", lambda: build_crime_types(con), ()),
         ("fact_crime_incidents", lambda: build_fact_crime_incidents(con),
          ("dates", "locations", "crime_types")),
+        ("fact_service_requests", lambda: build_fact_service_requests(con),
+         ("dates", "locations")),
     ]
     for name, run, deps in steps:
         blocked = [d for d in deps if d in out.skipped]

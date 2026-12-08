@@ -1,6 +1,9 @@
-"""Fact tables. Milestone 34: ``gold.fact_crime_incidents``.
+"""Fact tables: ``gold.fact_crime_incidents`` (Milestone 34) and
+``gold.fact_service_requests`` (Milestone 35).
 
-**Grain:** one row per crime (``crime_id``), from ``silver.crimes``.
+**Crime grain:** one row per crime (``crime_id``), from ``silver.crimes``.
+**311 grain:** one row per service request (``sr_number``), from
+``silver.service_requests``; see ``SR_DIMENSIONS`` for its keys.
 
 Dimension keys are computed with the shared key helpers (no lookups):
 
@@ -71,44 +74,18 @@ def _conform_keys(con, fact: str, dims: dict[str, tuple[str, str, int]]) -> dict
     return remapped
 
 
-def build_fact_crime_incidents(con: duckdb.DuckDBPyConnection) -> FactResult:
-    table = "gold.fact_crime_incidents"
-    missing = [t for t in ("silver.crimes", *(d for d, _, _ in CRIME_DIMENSIONS.values()))
-               if not _exists(con, t)]
+def _build_fact(con: duckdb.DuckDBPyConnection, table: str, source: str, select_sql: str,
+                dims: dict[str, tuple[str, str, int]], hint: str) -> FactResult:
+    """Create ``table`` from ``select_sql`` in one transaction, then conform its keys."""
+    needed = (source, *dict.fromkeys(d for d, _, _ in dims.values()))
+    missing = [t for t in needed if not _exists(con, t)]
     if missing:
         raise MissingInputError(f"{table} needs {', '.join(missing)}; build them first "
-                                "(`lakehouse silver crimes`, `lakehouse gold all`)")
+                                f"({hint}, `lakehouse gold all`)")
     con.execute("BEGIN TRANSACTION")
     try:
-        con.execute(
-            f"""
-            CREATE OR REPLACE TABLE {table} AS
-            SELECT
-              crime_id,
-              case_number,
-              {date_key_sql('occurred_at')}                                   AS date_key,
-              {time_key_sql('occurred_at')}                                   AS time_key,
-              {location_key_sql('community_area', 'district', 'ward')}        AS location_key,
-              {crime_type_key_sql('iucr', 'primary_type', 'description')}     AS crime_type_key,
-              occurred_at,
-              block,
-              location_description,
-              beat,
-              arrest,
-              domestic,
-              1                                                               AS incident_count,
-              CASE WHEN arrest THEN 1 ELSE 0 END                              AS arrest_count,
-              CASE WHEN domestic THEN 1 ELSE 0 END                            AS domestic_count,
-              latitude,
-              longitude,
-              updated_at,
-              record_key,
-              run_id
-            FROM silver.crimes
-            ORDER BY crime_id
-            """
-        )
-        remapped = _conform_keys(con, table, CRIME_DIMENSIONS)
+        con.execute(f"CREATE OR REPLACE TABLE {table} AS {select_sql}")
+        remapped = _conform_keys(con, table, dims)
         con.execute("COMMIT")
     except Exception:
         con.execute("ROLLBACK")
@@ -117,8 +94,95 @@ def build_fact_crime_incidents(con: duckdb.DuckDBPyConnection) -> FactResult:
     unknown = {
         key: int(con.execute(f"SELECT count(*) FROM {table} WHERE {key} = ?",
                              [unk]).fetchone()[0])
-        for key, (_, _, unk) in CRIME_DIMENSIONS.items()
+        for key, (_, _, unk) in dims.items()
     }
     log.info("Built %s: %d rows", table, rows,
              extra={"table": table, "rows": rows, "remapped": remapped, "unknown": unknown})
     return FactResult(table, rows, remapped, unknown)
+
+
+def build_fact_crime_incidents(con: duckdb.DuckDBPyConnection) -> FactResult:
+    select_sql = f"""
+        SELECT
+          crime_id,
+          case_number,
+          {date_key_sql('occurred_at')}                                   AS date_key,
+          {time_key_sql('occurred_at')}                                   AS time_key,
+          {location_key_sql('community_area', 'district', 'ward')}        AS location_key,
+          {crime_type_key_sql('iucr', 'primary_type', 'description')}     AS crime_type_key,
+          occurred_at,
+          block,
+          location_description,
+          beat,
+          arrest,
+          domestic,
+          1                                                               AS incident_count,
+          CASE WHEN arrest THEN 1 ELSE 0 END                              AS arrest_count,
+          CASE WHEN domestic THEN 1 ELSE 0 END                            AS domestic_count,
+          latitude,
+          longitude,
+          updated_at,
+          record_key,
+          run_id
+        FROM silver.crimes
+        ORDER BY crime_id
+    """
+    return _build_fact(con, "gold.fact_crime_incidents", "silver.crimes", select_sql,
+                       CRIME_DIMENSIONS, "`lakehouse silver crimes`")
+
+
+#: 311 fact keys. ``closed_date_key`` is a second role of ``dim_date``: -1 while open.
+SR_DIMENSIONS: dict[str, tuple[str, str, int]] = {
+    "created_date_key": ("gold.dim_date", "date_key", -1),
+    "created_time_key": ("gold.dim_time", "time_key", -1),
+    "closed_date_key": ("gold.dim_date", "date_key", -1),
+    "location_key": ("gold.dim_location", "location_key", 0),
+}
+
+#: Requests resolved within this many hours count towards ``resolved_within_sla_count``.
+SLA_HOURS = 72
+
+
+def build_fact_service_requests(con: duckdb.DuckDBPyConnection) -> FactResult:
+    """``gold.fact_service_requests``: one row per 311 request with resolution measures.
+
+    ``resolution_hours`` is additive; average it as
+    ``sum(resolution_hours) / sum(resolved_count)`` so open requests don't count as 0.
+    """
+    select_sql = f"""
+        SELECT
+          sr_number,
+          {date_key_sql('created_at')}                                       AS created_date_key,
+          {time_key_sql('created_at')}                                       AS created_time_key,
+          {date_key_sql('closed_at')}                                        AS closed_date_key,
+          {location_key_sql('community_area', 'police_district', 'ward')}    AS location_key,
+          sr_type,
+          sr_short_code,
+          owner_department,
+          origin,
+          status,
+          is_open,
+          is_duplicate,
+          created_at,
+          closed_at,
+          resolution_hours,
+          1                                                                  AS request_count,
+          CASE WHEN is_open THEN 1 ELSE 0 END                                AS open_count,
+          CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END                   AS completed_count,
+          CASE WHEN status = 'CANCELED' THEN 1 ELSE 0 END                    AS canceled_count,
+          CASE WHEN is_duplicate THEN 1 ELSE 0 END                           AS duplicate_count,
+          CASE WHEN resolution_hours IS NOT NULL THEN 1 ELSE 0 END           AS resolved_count,
+          CASE WHEN resolution_hours <= {SLA_HOURS} THEN 1 ELSE 0 END
+                                                                AS resolved_within_sla_count,
+          street_address,
+          zip_code,
+          latitude,
+          longitude,
+          last_modified_at,
+          record_key,
+          run_id
+        FROM silver.service_requests
+        ORDER BY sr_number
+    """
+    return _build_fact(con, "gold.fact_service_requests", "silver.service_requests",
+                       select_sql, SR_DIMENSIONS, "`lakehouse silver service_requests`")
