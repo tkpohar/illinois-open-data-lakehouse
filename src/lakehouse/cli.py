@@ -216,10 +216,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     gold = sub.add_parser("gold", help="Build gold-layer tables")
     gold.add_argument(
-        "what", choices=["dates", "locations", "crime-types", "crimes", "requests", "all"],
+        "what", choices=["dates", "locations", "crime-types", "crimes", "requests", "taxi", "all"],
         help="dates: gold.dim_date + gold.dim_time; locations: community area, district, "
         "ward and combined location dimensions; crime-types: gold.dim_crime_type; "
         "crimes: gold.fact_crime_incidents; requests: gold.fact_service_requests (311); "
+        "taxi: gold.fact_taxi_trips; "
         "all: every dimension, then the facts",
     )
     gold.add_argument("--db", default=str(DEFAULT_DB))
@@ -281,19 +282,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "dq":
         return _dq(args)
 
-    if args.command == "gold" and args.what in ("crimes", "requests", "all"):
+    if args.command == "gold" and args.what in ("crimes", "requests", "taxi", "all"):
+        from lakehouse.gold import facts
         from lakehouse.gold.build import build_all
-        from lakehouse.gold.facts import build_fact_crime_incidents, build_fact_service_requests
         from lakehouse.silver.typing import MissingInputError
 
         store = BronzeStore(args.db)
         try:
-            if args.what in ("crimes", "requests"):
-                name, builder = (
-                    ("fact_crime_incidents", build_fact_crime_incidents)
-                    if args.what == "crimes"
-                    else ("fact_service_requests", build_fact_service_requests)
-                )
+            if args.what != "all":
+                name, builder = {
+                    "crimes": ("fact_crime_incidents", facts.build_fact_crime_incidents),
+                    "requests": ("fact_service_requests", facts.build_fact_service_requests),
+                    "taxi": ("fact_taxi_trips", facts.build_fact_taxi_trips),
+                }[args.what]
                 try:
                     results = {name: builder(store.con)}
                 except MissingInputError as exc:

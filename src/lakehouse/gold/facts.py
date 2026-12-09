@@ -1,9 +1,11 @@
 """Fact tables: ``gold.fact_crime_incidents`` (Milestone 34) and
-``gold.fact_service_requests`` (Milestone 35).
+``gold.fact_service_requests`` (Milestone 35) and ``gold.fact_taxi_trips`` (Milestone 36).
 
 **Crime grain:** one row per crime (``crime_id``), from ``silver.crimes``.
 **311 grain:** one row per service request (``sr_number``), from
 ``silver.service_requests``; see ``SR_DIMENSIONS`` for its keys.
+**Taxi grain:** one row per trip (``trip_id``), from ``silver.taxi_trips``; see
+``TAXI_DIMENSIONS``.
 
 Dimension keys are computed with the shared key helpers (no lookups):
 
@@ -186,3 +188,71 @@ def build_fact_service_requests(con: duckdb.DuckDBPyConnection) -> FactResult:
     """
     return _build_fact(con, "gold.fact_service_requests", "silver.service_requests",
                        select_sql, SR_DIMENSIONS, "`lakehouse silver service_requests`")
+
+
+#: Taxi fact keys. Pickup and dropoff are two roles of ``dim_location`` (community area
+#: only: trips carry no district or ward), and of ``dim_date`` / ``dim_time``.
+TAXI_DIMENSIONS: dict[str, tuple[str, str, int]] = {
+    "pickup_date_key": ("gold.dim_date", "date_key", -1),
+    "pickup_time_key": ("gold.dim_time", "time_key", -1),
+    "dropoff_date_key": ("gold.dim_date", "date_key", -1),
+    "dropoff_time_key": ("gold.dim_time", "time_key", -1),
+    "pickup_location_key": ("gold.dim_location", "location_key", 0),
+    "dropoff_location_key": ("gold.dim_location", "location_key", 0),
+}
+
+
+def build_fact_taxi_trips(con: duckdb.DuckDBPyConnection) -> FactResult:
+    """``gold.fact_taxi_trips``: one row per taxi trip with distance, time and money.
+
+    Outlier trips (see ``silver.taxi_trips``) are kept and flagged: ``outlier_count`` is
+    1 for them, and ``clean_trip_count`` is 1 for the rest, so averages can exclude them
+    with ``WHERE NOT is_outlier``.
+    """
+    select_sql = f"""
+        SELECT
+          trip_id,
+          {date_key_sql('trip_start_at')}                           AS pickup_date_key,
+          {time_key_sql('trip_start_at')}                           AS pickup_time_key,
+          {date_key_sql('trip_end_at')}                             AS dropoff_date_key,
+          {time_key_sql('trip_end_at')}                             AS dropoff_time_key,
+          {location_key_sql('pickup_community_area', None, None)}   AS pickup_location_key,
+          {location_key_sql('dropoff_community_area', None, None)}  AS dropoff_location_key,
+          taxi_id,
+          company,
+          payment_type,
+          trip_start_at,
+          trip_end_at,
+          pickup_census_tract,
+          dropoff_census_tract,
+          1                                                         AS trip_count,
+          trip_seconds,
+          duration_minutes,
+          trip_miles,
+          fare,
+          tips,
+          tolls,
+          extras,
+          trip_total,
+          CASE WHEN tips > 0 THEN 1 ELSE 0 END                      AS tipped_count,
+          CASE WHEN pickup_community_area IS NOT NULL
+                AND pickup_community_area = dropoff_community_area
+               THEN 1 ELSE 0 END                                    AS same_area_count,
+          is_outlier,
+          outlier_reasons,
+          CASE WHEN is_outlier THEN 1 ELSE 0 END                    AS outlier_count,
+          CASE WHEN is_outlier THEN 0 ELSE 1 END                    AS clean_trip_count,
+          avg_speed_mph,
+          fare_per_mile,
+          tip_pct,
+          pickup_latitude,
+          pickup_longitude,
+          dropoff_latitude,
+          dropoff_longitude,
+          record_key,
+          run_id
+        FROM silver.taxi_trips
+        ORDER BY trip_id
+    """
+    return _build_fact(con, "gold.fact_taxi_trips", "silver.taxi_trips", select_sql,
+                       TAXI_DIMENSIONS, "`lakehouse silver taxi_trips`")

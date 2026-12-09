@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-09 — Milestone 36: fact_taxi_trips
+- New `gold.fact_taxi_trips` (`lakehouse.gold.facts`): one row per trip from
+  `silver.taxi_trips`, with pickup and dropoff as two roles of `dim_date`, `dim_time`
+  and `dim_location` (community area only)
+- Additive measures: `trip_count`, `trip_seconds`, `duration_minutes`, `trip_miles`,
+  `fare`, `tips`, `tolls`, `extras`, `trip_total`, `tipped_count`, `same_area_count`,
+  `outlier_count` and `clean_trip_count`; outliers are kept and flagged, not dropped
+- Works whether or not silver geo cleanup has run
+- `build_all` builds it after dates and locations; CLI `lakehouse gold taxi`
+- Docs: taxi section in `docs/gold-facts.md`; tests in `tests/test_gold_taxi_trips.py`
+
 ## 2026-12-08 — Milestone 35: fact_service_requests (311) with resolution time
 - New `gold.fact_service_requests` (`lakehouse.gold.facts`): one row per 311 request from
   `silver.service_requests` with `created_date_key`, `created_time_key`, `location_key`

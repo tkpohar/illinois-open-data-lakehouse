@@ -45,7 +45,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 33. Crime-type dimension
 - [x] 34. fact_crime_incidents
 - [x] 35. fact_service_requests (311) with resolution time
-- [ ] 36. fact_taxi_trips
+- [x] 36. fact_taxi_trips
 - [ ] 37. Aggregates: daily crime by community area
 - [ ] 38. Aggregates: 311 SLA performance by department
 - [ ] 39. Gold-layer tests (grain, uniqueness, reconciliation to silver)

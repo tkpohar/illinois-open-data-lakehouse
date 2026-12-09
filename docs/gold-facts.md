@@ -9,10 +9,11 @@ lakehouse fixtures --db lh.duckdb && lakehouse silver --db lh.duckdb   # or real
 lakehouse gold all --db lh.duckdb        # all dimensions, then the facts
 lakehouse gold crimes --db lh.duckdb     # only the crime fact (dimensions must exist)
 lakehouse gold requests --db lh.duckdb   # only the 311 fact (dimensions must exist)
+lakehouse gold taxi --db lh.duckdb       # only the taxi fact (dimensions must exist)
 ```
 
 `lakehouse gold all` builds in dependency order: dates, locations, crime types, then
-facts (crimes, then 311 requests). A step whose inputs are missing (e.g. no seeds, no `silver.crimes`) is
+facts (crimes, 311 requests, taxi trips). A step whose inputs are missing (e.g. no seeds, no `silver.crimes`) is
 **skipped** with the reason, along with the facts that need it. Like `lakehouse silver`,
 that is not an error.
 
@@ -116,4 +117,50 @@ from their dimension.
 The 72-hour threshold is a reporting convention of this project, not an official City
 of Chicago service level; each department sets its own targets per request type.
 
-The taxi fact follows in Milestone 36.
+## `gold.fact_taxi_trips`
+
+**Grain: one row per taxi trip** (`trip_id`), from `silver.taxi_trips`
+([silver taxi trips](silver-taxi.md)). Outlier trips are **kept and flagged**, not
+dropped, so totals reconcile with silver; exclude them for averages.
+
+A trip has a pickup and a dropoff, so the fact joins the same dimension twice, in two
+*roles*:
+
+| Column | Type | Meaning |
+|---|---|---|
+| `trip_id` | VARCHAR | degenerate key: the trip itself |
+| `pickup_date_key`, `pickup_time_key` | INTEGER | → `gold.dim_date` / `gold.dim_time`, from `trip_start_at` |
+| `dropoff_date_key`, `dropoff_time_key` | INTEGER | → `gold.dim_date` / `gold.dim_time`, from `trip_end_at` |
+| `pickup_location_key`, `dropoff_location_key` | INTEGER | → `gold.dim_location`, from the community area only (trips carry no district or ward); 0 when the area is not published |
+| `taxi_id`, `company`, `payment_type` | VARCHAR | trip detail kept on the fact |
+| `trip_start_at`, `trip_end_at` | TIMESTAMP | exact times (published rounded to 15 minutes) |
+| `pickup_census_tract`, `dropoff_census_tract` | VARCHAR | as published (often withheld for privacy) |
+| `trip_count` | INTEGER | always 1 |
+| `trip_seconds`, `duration_minutes`, `trip_miles` | | duration and distance, additive |
+| `fare`, `tips`, `tolls`, `extras`, `trip_total` | DOUBLE | dollars, additive |
+| `tipped_count` | INTEGER | 1 when `tips > 0` |
+| `same_area_count` | INTEGER | 1 when pickup and dropoff are the same (known) community area |
+| `is_outlier`, `outlier_reasons` | | from silver's outlier rules |
+| `outlier_count`, `clean_trip_count` | INTEGER | 1/0 versions of `is_outlier` and its negation |
+| `avg_speed_mph`, `fare_per_mile`, `tip_pct` | DOUBLE | per-trip ratios: **don't sum or average these across trips**; recompute from the additive columns |
+| `pickup_latitude` … `dropoff_longitude` | DOUBLE | community-area centroids as published |
+| `record_key`, `run_id` | VARCHAR | lineage back to silver and bronze |
+
+### Example: flows between areas
+
+```sql
+SELECT p.community_area_name AS pickup, x.community_area_name AS dropoff,
+       sum(f.trip_count) AS trips,
+       round(sum(f.trip_total), 2) AS revenue,
+       round(sum(f.trip_miles) / (sum(f.trip_seconds) / 3600.0), 1) AS avg_mph,
+       round(100.0 * sum(f.tipped_count) / sum(f.trip_count), 1) AS pct_tipped
+FROM gold.fact_taxi_trips f
+JOIN gold.dim_location p ON p.location_key = f.pickup_location_key
+JOIN gold.dim_location x ON x.location_key = f.dropoff_location_key
+WHERE NOT f.is_outlier
+GROUP BY ALL ORDER BY trips DESC;
+```
+
+Trips without a published community area join the unknown location (key 0) and are
+reported under `rows on unknown members`. The portal withholds areas for some trips
+(for example, ones that start or end outside Chicago), so a non-zero count is expected.
