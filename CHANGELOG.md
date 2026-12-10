@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-10 — Milestone 37: daily crime by community area
+- New `gold.agg_daily_crime_by_community_area` (`lakehouse.gold.aggregates`): one row
+  per day and community area with crimes, arrests, domestic crimes, counts per
+  crime-type category, FBI index crimes, the row's arrest rate and a trailing 7-day
+  crime count
+- The build checks that every fact row is counted exactly once and rolls back if not;
+  crimes without a date or area stay on the unknown members
+- `build_all` builds it after `fact_crime_incidents`; CLI `lakehouse gold aggregates`
+- Docs: `docs/gold-aggregates.md`; tests in `tests/test_gold_aggregates.py`
+
 ## 2026-12-09 — Milestone 36: fact_taxi_trips
 - New `gold.fact_taxi_trips` (`lakehouse.gold.facts`): one row per trip from
   `silver.taxi_trips`, with pickup and dropoff as two roles of `dim_date`, `dim_time`

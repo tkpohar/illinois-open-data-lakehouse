@@ -1,4 +1,4 @@
-"""Build the whole gold layer in dependency order: dimensions first, then facts."""
+"""Build the whole gold layer in dependency order: dimensions, facts, then aggregates."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from typing import Any
 
 import duckdb
 
+from lakehouse.gold.aggregates import build_daily_crime_by_community_area
 from lakehouse.gold.crime_types import build_crime_types
 from lakehouse.gold.dates import build_dim_date, build_dim_time
 from lakehouse.gold.facts import (
@@ -37,6 +38,8 @@ def build_all(con: duckdb.DuckDBPyConnection) -> GoldBuild:
         ("fact_service_requests", lambda: build_fact_service_requests(con),
          ("dates", "locations")),
         ("fact_taxi_trips", lambda: build_fact_taxi_trips(con), ("dates", "locations")),
+        ("agg_daily_crime_by_community_area",
+         lambda: build_daily_crime_by_community_area(con), ("fact_crime_incidents",)),
     ]
     for name, run, deps in steps:
         blocked = [d for d in deps if d in out.skipped]

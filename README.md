@@ -33,7 +33,8 @@ CI rebuilds the lakehouse from fixtures and checks data quality against a baseli
 What to do when a check fires is in the [data-quality playbook](docs/dq-playbook.md).
 The gold star schema has date and time dimensions (see [docs/gold-dates.md](docs/gold-dates.md)), location dimensions (see [docs/gold-locations.md](docs/gold-locations.md))
 and a crime-type dimension (see [docs/gold-crime-types.md](docs/gold-crime-types.md)), with crime, 311
-request and taxi trip fact tables (see [docs/gold-facts.md](docs/gold-facts.md)).
+request and taxi trip fact tables (see [docs/gold-facts.md](docs/gold-facts.md)) and
+aggregates such as daily crime by community area (see [docs/gold-aggregates.md](docs/gold-aggregates.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
 All check results are stored with history (see [docs/dq-results.md](docs/dq-results.md))
@@ -87,7 +88,8 @@ lakehouse gold locations                           # community area, district, w
 lakehouse gold crime-types                         # crime-type dimension with categories
 lakehouse gold requests                            # 311 fact with resolution time
 lakehouse gold taxi                                # taxi trip fact (pickup/dropoff roles)
-lakehouse gold all                                 # every gold dimension, then the facts
+lakehouse gold aggregates                          # daily crime by community area
+lakehouse gold all                                 # dimensions, facts, then aggregates
 lakehouse geo crimes --areas areas.geojson         # validate coordinates, look up community areas
 lakehouse seed                                     # load reference data (community areas, districts)
 pytest -q                                          # run the test suite
@@ -146,6 +148,7 @@ src/lakehouse/
   gold/locations.py       location dimensions (gold)
   gold/crime_types.py     crime-type dimension (gold)
   gold/facts.py           fact tables (gold)
+  gold/aggregates.py      aggregate tables (gold)
   gold/build.py           build the gold layer in dependency order
   cli.py                  `lakehouse` command
 seeds/                    reference-data CSVs

@@ -216,11 +216,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     gold = sub.add_parser("gold", help="Build gold-layer tables")
     gold.add_argument(
-        "what", choices=["dates", "locations", "crime-types", "crimes", "requests", "taxi", "all"],
+        "what",
+        choices=["dates", "locations", "crime-types", "crimes", "requests", "taxi",
+                 "aggregates", "all"],
         help="dates: gold.dim_date + gold.dim_time; locations: community area, district, "
         "ward and combined location dimensions; crime-types: gold.dim_crime_type; "
         "crimes: gold.fact_crime_incidents; requests: gold.fact_service_requests (311); "
-        "taxi: gold.fact_taxi_trips; "
+        "taxi: gold.fact_taxi_trips; aggregates: gold.agg_* summary tables (facts must "
+        "exist); "
         "all: every dimension, then the facts",
     )
     gold.add_argument("--db", default=str(DEFAULT_DB))
@@ -282,21 +285,23 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "dq":
         return _dq(args)
 
-    if args.command == "gold" and args.what in ("crimes", "requests", "taxi", "all"):
-        from lakehouse.gold import facts
+    if args.command == "gold" and args.what in ("crimes", "requests", "taxi", "aggregates", "all"):
+        from lakehouse.gold import aggregates, facts
         from lakehouse.gold.build import build_all
         from lakehouse.silver.typing import MissingInputError
 
         store = BronzeStore(args.db)
         try:
             if args.what != "all":
-                name, builder = {
-                    "crimes": ("fact_crime_incidents", facts.build_fact_crime_incidents),
-                    "requests": ("fact_service_requests", facts.build_fact_service_requests),
-                    "taxi": ("fact_taxi_trips", facts.build_fact_taxi_trips),
+                builders = {
+                    "crimes": {"fact_crime_incidents": facts.build_fact_crime_incidents},
+                    "requests": {"fact_service_requests": facts.build_fact_service_requests},
+                    "taxi": {"fact_taxi_trips": facts.build_fact_taxi_trips},
+                    "aggregates": {"agg_daily_crime_by_community_area":
+                                   aggregates.build_daily_crime_by_community_area},
                 }[args.what]
                 try:
-                    results = {name: builder(store.con)}
+                    results = {name: build(store.con) for name, build in builders.items()}
                 except MissingInputError as exc:
                     log.error("%s", exc)
                     return 1
@@ -313,6 +318,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(", ".join(f"{t}: {n} rows" for t, n in res.rows.items()))
             elif name == "crime_types":
                 print(f"gold.dim_crime_type: {res.rows} rows")
+            elif name.startswith("agg_"):
+                print(f"{res.table}: {res.rows} rows from {res.source_rows} fact rows")
             else:
                 print(f"{res.table}: {res.rows} rows")
                 moved = {k: v for k, v in res.remapped.items() if v}

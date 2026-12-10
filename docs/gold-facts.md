@@ -17,6 +17,9 @@ facts (crimes, 311 requests, taxi trips). A step whose inputs are missing (e.g. 
 **skipped** with the reason, along with the facts that need it. Like `lakehouse silver`,
 that is not an error.
 
+Pre-summarised tables built from these facts are described in
+[gold aggregates](gold-aggregates.md).
+
 ## `gold.fact_crime_incidents`
 
 **Grain: one row per crime** (`crime_id`), from `silver.crimes`, so the latest version of
