@@ -34,7 +34,7 @@ What to do when a check fires is in the [data-quality playbook](docs/dq-playbook
 The gold star schema has date and time dimensions (see [docs/gold-dates.md](docs/gold-dates.md)), location dimensions (see [docs/gold-locations.md](docs/gold-locations.md))
 and a crime-type dimension (see [docs/gold-crime-types.md](docs/gold-crime-types.md)), with crime, 311
 request and taxi trip fact tables (see [docs/gold-facts.md](docs/gold-facts.md)) and
-aggregates such as daily crime by community area (see [docs/gold-aggregates.md](docs/gold-aggregates.md)).
+aggregates for daily crime by community area and 311 service levels by department (see [docs/gold-aggregates.md](docs/gold-aggregates.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
 All check results are stored with history (see [docs/dq-results.md](docs/dq-results.md))
@@ -88,7 +88,7 @@ lakehouse gold locations                           # community area, district, w
 lakehouse gold crime-types                         # crime-type dimension with categories
 lakehouse gold requests                            # 311 fact with resolution time
 lakehouse gold taxi                                # taxi trip fact (pickup/dropoff roles)
-lakehouse gold aggregates                          # daily crime by community area
+lakehouse gold aggregates                          # crime by area/day, 311 SLA by dept
 lakehouse gold all                                 # dimensions, facts, then aggregates
 lakehouse geo crimes --areas areas.geojson         # validate coordinates, look up community areas
 lakehouse seed                                     # load reference data (community areas, districts)

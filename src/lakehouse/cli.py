@@ -297,8 +297,11 @@ def main(argv: list[str] | None = None) -> int:
                     "crimes": {"fact_crime_incidents": facts.build_fact_crime_incidents},
                     "requests": {"fact_service_requests": facts.build_fact_service_requests},
                     "taxi": {"fact_taxi_trips": facts.build_fact_taxi_trips},
-                    "aggregates": {"agg_daily_crime_by_community_area":
-                                   aggregates.build_daily_crime_by_community_area},
+                    "aggregates": {
+                        "agg_daily_crime_by_community_area":
+                            aggregates.build_daily_crime_by_community_area,
+                        "agg_311_sla_by_department": aggregates.build_311_sla_by_department,
+                    },
                 }[args.what]
                 try:
                     results = {name: build(store.con) for name, build in builders.items()}

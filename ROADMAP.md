@@ -47,7 +47,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 35. fact_service_requests (311) with resolution time
 - [x] 36. fact_taxi_trips
 - [x] 37. Aggregates: daily crime by community area
-- [ ] 38. Aggregates: 311 SLA performance by department
+- [x] 38. Aggregates: 311 SLA performance by department
 - [ ] 39. Gold-layer tests (grain, uniqueness, reconciliation to silver)
 - [ ] 40. Docs: star-schema ERD (Mermaid)
 

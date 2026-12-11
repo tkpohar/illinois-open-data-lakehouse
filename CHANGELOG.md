@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-11 — Milestone 38: 311 SLA performance by department
+- New `gold.agg_311_sla_by_department` (`lakehouse.gold.aggregates`): one row per
+  creation month and owner department with request counts by status, resolved
+  requests, requests resolved within 72 hours, `sla_pct`, and average, median, p90 and
+  max resolution hours
+- SLA % and resolution statistics use resolved requests only (NULL when none), with
+  additive columns (`resolved_within_sla`, `resolved_requests`,
+  `total_resolution_hours`) for rolling months up correctly
+- Aggregate builds share one helper that checks every fact row is counted exactly once
+- `build_all` builds it after `fact_service_requests`; included in
+  `lakehouse gold aggregates`
+- Docs: 311 section in `docs/gold-aggregates.md`; tests in `tests/test_gold_aggregates.py`
+
 ## 2026-12-10 — Milestone 37: daily crime by community area
 - New `gold.agg_daily_crime_by_community_area` (`lakehouse.gold.aggregates`): one row
   per day and community area with crimes, arrests, domestic crimes, counts per

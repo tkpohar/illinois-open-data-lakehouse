@@ -8,7 +8,8 @@ lakehouse gold all --db lh.duckdb          # dimensions, facts, then aggregates
 lakehouse gold aggregates --db lh.duckdb   # only the aggregates (facts must exist)
 ```
 
-`lakehouse gold all` builds each aggregate after the fact it needs, and skips it (with
+Aggregates today: daily crime by community area and monthly 311 service levels by
+department. `lakehouse gold all` builds each aggregate after the fact it needs, and skips it (with
 the reason) when that fact was skipped.
 
 ## `gold.agg_daily_crime_by_community_area`
@@ -56,4 +57,50 @@ GROUP BY ALL ORDER BY crimes DESC LIMIT 10;
 Counts are not per-capita. To compare areas fairly, divide by population from another
 source.
 
-A 311 service-level aggregate by department follows in Milestone 38.
+## `gold.agg_311_sla_by_department`
+
+**Grain: one row per month and owner department**, by the month the request was
+*created*. Built from [`gold.fact_service_requests`](gold-facts.md) joined to
+`dim_date`. Every request is counted exactly once (checked, as above).
+
+| Column | Type | Meaning |
+|---|---|---|
+| `month_start` | DATE | first day of the month the request was created (NULL: no created date) |
+| `year_month` | VARCHAR | e.g. `2026-01` (`Unknown` when `month_start` is NULL) |
+| `owner_department` | VARCHAR | department responsible (`UNKNOWN` when not published) |
+| `requests` | BIGINT | all requests, duplicates included |
+| `open_requests`, `completed_requests`, `canceled_requests`, `duplicate_requests` | BIGINT | by status and duplicate flag |
+| `resolved_requests` | BIGINT | requests with a known resolution time: **closed**, whether completed or canceled |
+| `resolved_within_sla` | BIGINT | resolved in at most `sla_hours` |
+| `sla_hours` | INTEGER | the threshold used (72, `SLA_HOURS`) |
+| `sla_pct` | DOUBLE | `100 * resolved_within_sla / resolved_requests`; NULL when nothing is resolved |
+| `total_resolution_hours` | DOUBLE | sum of resolution hours (additive: use it to re-aggregate) |
+| `avg_resolution_hours` | DOUBLE | `total_resolution_hours / resolved_requests` |
+| `median_resolution_hours`, `p90_resolution_hours`, `max_resolution_hours` | DOUBLE | spread of resolution time for that month and department |
+
+### Reading it
+
+- **Open requests are not zero hours.** `sla_pct` and the resolution statistics use
+  resolved requests only. Check `open_requests` alongside them: a month with many
+  still-open requests will look better than it is until those close.
+- **Recent months move.** Requests created this month keep closing over the following
+  weeks, so the latest months' numbers change on every rebuild.
+- **Re-aggregate from the counts, not the percentages.** For a quarter or a whole
+  year, sum `resolved_within_sla`, `resolved_requests` and `total_resolution_hours`,
+  then divide. Medians and p90s can't be combined across rows; query
+  `gold.fact_service_requests` for those over a longer period.
+- The 72-hour threshold is this project's convention, not an official City of Chicago
+  target ([311 fact](gold-facts.md)).
+
+```sql
+SELECT owner_department,
+       sum(requests) AS requests,
+       round(100.0 * sum(resolved_within_sla) / nullif(sum(resolved_requests), 0), 1)
+         AS sla_pct,
+       round(sum(total_resolution_hours) / nullif(sum(resolved_requests), 0), 1)
+         AS avg_hours,
+       sum(open_requests) AS still_open
+FROM gold.agg_311_sla_by_department
+WHERE month_start >= DATE '2026-01-01'
+GROUP BY ALL ORDER BY requests DESC;
+```
