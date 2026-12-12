@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-12 — Milestone 39: gold-layer tests (grain, uniqueness, reconciliation)
+- New `reconciles` expectation: a table-level figure (`count(*)`, `sum(x)`) must equal
+  the same figure on another table, or a constant, within a tolerance; skipped when the
+  other table is missing
+- New gold suites (`lakehouse.quality.gold_suites.GOLD_SUITES`) for every gold table:
+  grain columns unique and not NULL, every dimension key present in its dimension,
+  exactly one unknown member per dimension, 0/1 count columns, and reconciliation of
+  facts to silver (rows, IDs, arrests, open requests, resolution hours, fares, miles,
+  outliers) and of aggregates to their facts
+- `lakehouse dq --gold` runs them (and `lakehouse dq gold.<table>` runs one); plain
+  `lakehouse dq` and the silver DQ gate are unchanged
+- CI `data-quality` job now builds gold and runs the gold checks
+- `agg_311_sla_by_department.total_resolution_hours` is no longer rounded, so it adds
+  up exactly when re-aggregated
+- Docs: `docs/gold-quality.md`; tests in `tests/test_gold_quality.py`
+
 ## 2026-12-11 — Milestone 38: 311 SLA performance by department
 - New `gold.agg_311_sla_by_department` (`lakehouse.gold.aggregates`): one row per
   creation month and owner department with request counts by status, resolved

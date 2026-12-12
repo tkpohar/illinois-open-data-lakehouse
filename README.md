@@ -25,7 +25,8 @@ It is built step by step; see [ROADMAP.md](ROADMAP.md) for what's done and what'
           Analytics · dashboards · data-quality reports
 ```
 
-Data-quality expectations run per table with `lakehouse dq` (see [docs/data-quality.md](docs/data-quality.md)).
+Data-quality expectations run per table with `lakehouse dq` (see [docs/data-quality.md](docs/data-quality.md));
+the gold layer has its own grain, key and reconciliation checks (see [docs/gold-quality.md](docs/gold-quality.md)).
 Any table can be profiled column by column with `lakehouse profile` (see [docs/profiling.md](docs/profiling.md)).
 Silver codes are checked against reference data (see [docs/referential-integrity.md](docs/referential-integrity.md)).
 CI rebuilds the lakehouse from fixtures and checks data quality against a baseline
@@ -75,6 +76,7 @@ lakehouse silver crimes                            # one table (+ its downstream
 lakehouse silver --full-refresh                    # rebuild instead of processing only new rows
 lakehouse docs dictionary                          # regenerate docs/data-dictionary.md
 lakehouse dq                                       # run data-quality expectation suites
+lakehouse dq --gold                                # gold grain, keys and reconciliation checks
 lakehouse profile silver.crimes                    # column-by-column statistics
 lakehouse freshness                                # ingestion & data freshness per source
 lakehouse anomalies --seasonal                     # z-score checks on daily row counts
@@ -139,7 +141,7 @@ src/lakehouse/
   silver/geo.py           coordinate validation & community-area lookup
   silver/registry.py      transform registry & dependency-ordered runner
   silver/dictionary.py    data-dictionary generator
-  quality/                data-quality expectations & suites
+  quality/                data-quality expectations & suites (gold: gold_suites.py)
   reference.py            seed loading into the reference schema
   scd.py                  SCD Type 2 history helper
   fixtures.py             load offline fixtures into bronze

@@ -9,6 +9,9 @@ Four expectation types cover the basics:
 ``AcceptedValues``  values are in a fixed set
 ``References``      values exist in another table's key column (referential
                     integrity); skipped when the reference table is missing
+``Reconciles``      a table-level aggregate (e.g. ``count(*)``, ``sum(x)``) equals
+                    the same figure computed on another table, or a constant;
+                    skipped when the other table is missing
 ==================  ==========================================================
 
 ``Unique``, ``InRange`` and ``AcceptedValues`` ignore NULLs (that is ``NotNull``'s job).
@@ -272,6 +275,69 @@ class References(Expectation):
                 note=f"{self.ref_table} does not exist (run `lakehouse seed`)",
             )
         return super().run(con)
+
+
+@dataclass(frozen=True)
+class Reconciles(Expectation):
+    """``SELECT expr FROM table`` equals ``SELECT ref_expr FROM ref_table`` (within
+    ``tolerance``). Without ``ref_table``, ``ref_expr`` is a constant expression.
+
+    Used to prove that a derived table neither loses nor duplicates data, e.g. a fact
+    has as many rows as its silver source. ``failing_rows`` is the absolute difference
+    (rounded up to at least 1 when it is a non-integer above the tolerance); the sample
+    holds ``(value, expected)``. ``mostly`` does not apply: totals either match or not.
+    """
+
+    expr: str = "count(*)"
+    ref_table: str | None = None
+    ref_expr: str = "count(*)"
+    tolerance: float = 0.0
+    kind = "reconciles"
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.tolerance < 0:
+            raise ValueError("tolerance must be >= 0")
+
+    @property
+    def columns(self) -> tuple[str, ...]:
+        return (self.expr,)
+
+    @property
+    def label(self) -> str:
+        target = f"{self.ref_table}.{self.ref_expr}" if self.ref_table else self.ref_expr
+        return self.name or f"reconciles:{self.expr}={target}"
+
+    def run(self, con: duckdb.DuckDBPyConnection) -> ExpectationResult:
+        result = ExpectationResult(
+            self.label, self.table, self.kind, self.columns, False, 0, 0, self.mostly,
+            severity=self.severity,
+        )
+        if self.ref_table and not _table_exists(con, self.ref_table):
+            result.passed, result.skipped = True, True
+            result.note = f"{self.ref_table} does not exist"
+            return result
+        source = f" FROM {self.ref_table}" if self.ref_table else ""
+        try:
+            value = con.execute(f"SELECT {self.expr} FROM {self.table}").fetchone()[0]
+            expected = con.execute(f"SELECT {self.ref_expr}{source}").fetchone()[0]
+        except duckdb.Error as exc:
+            result.error = f"{type(exc).__name__}: {exc}".splitlines()[0]
+            return result
+        value = 0 if value is None else value
+        expected = 0 if expected is None else expected
+        diff = abs(float(value) - float(expected))
+        result.passed = diff <= self.tolerance + 1e-9
+        result.total_rows = int(round(abs(float(expected))))
+        result.failing_rows = 0 if result.passed else max(1, int(round(diff)))
+        result.sample = [(value, expected)]
+        return result
+
+
+def reconciles(
+    table: str, expr: str, ref_table: str | None, ref_expr: str | None = None, **kw
+) -> Reconciles:
+    return Reconciles(table, expr=expr, ref_table=ref_table, ref_expr=ref_expr or expr, **kw)
 
 
 def references(

@@ -48,7 +48,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 36. fact_taxi_trips
 - [x] 37. Aggregates: daily crime by community area
 - [x] 38. Aggregates: 311 SLA performance by department
-- [ ] 39. Gold-layer tests (grain, uniqueness, reconciliation to silver)
+- [x] 39. Gold-layer tests (grain, uniqueness, reconciliation to silver)
 - [ ] 40. Docs: star-schema ERD (Mermaid)
 
 ## Phase 5 — Orchestration & operations

@@ -129,10 +129,17 @@ def _exists(con: duckdb.DuckDBPyConnection, table: str) -> bool:
     )
 
 
+def all_suites() -> dict[str, list[Expectation]]:
+    """Silver/reference ``SUITES`` plus the gold suites (``lakehouse.quality.gold_suites``)."""
+    from lakehouse.quality.gold_suites import GOLD_SUITES
+
+    return {**SUITES, **GOLD_SUITES}
+
+
 def run_suite(
     con: duckdb.DuckDBPyConnection, table: str, expectations: Iterable[Expectation] | None = None
 ) -> SuiteResult:
-    expectations = list(expectations if expectations is not None else SUITES[table])
+    expectations = list(expectations if expectations is not None else all_suites()[table])
     if not _exists(con, table):
         return SuiteResult(table, skipped=True)
     return SuiteResult(table, results=[e.run(con) for e in expectations])
@@ -141,8 +148,10 @@ def run_suite(
 def run_all(
     con: duckdb.DuckDBPyConnection, tables: Iterable[str] | None = None
 ) -> list[SuiteResult]:
+    """Run the named suites (silver, reference or gold); default: the ``SUITES`` only."""
+    known = all_suites()
     tables = list(tables) if tables else list(SUITES)
-    unknown = [t for t in tables if t not in SUITES]
+    unknown = [t for t in tables if t not in known]
     if unknown:
-        raise ValueError(f"No suite for: {unknown}. Known: {sorted(SUITES)}")
+        raise ValueError(f"No suite for: {unknown}. Known: {sorted(known)}")
     return [run_suite(con, t) for t in tables]

@@ -40,6 +40,10 @@ jobs:
         run: lakehouse silver --db ci.duckdb --dq-gate
       - name: Data quality matches the baseline
         run: lakehouse dq --db ci.duckdb --record --baseline tests/fixtures/dq_baseline.json
+      - name: Build gold
+        run: lakehouse gold all --db ci.duckdb
+      - name: Gold-layer checks (grain, keys, reconciliation to silver)
+        run: lakehouse dq --gold --db ci.duckdb --record
       - name: HTML data-quality report
         if: always()
         run: lakehouse checks report --db ci.duckdb --out dq-report.html

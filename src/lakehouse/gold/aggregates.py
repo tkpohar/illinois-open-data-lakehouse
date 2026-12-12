@@ -138,7 +138,7 @@ def build_311_sla_by_department(con: duckdb.DuckDBPyConnection) -> AggregateResu
           {SLA_HOURS}                                                   AS sla_hours,
           round(100.0 * sum(f.resolved_within_sla_count)
                 / nullif(sum(f.resolved_count), 0), 1)                  AS sla_pct,
-          round(sum(f.resolution_hours), 2)                             AS total_resolution_hours,
+          sum(f.resolution_hours)                                       AS total_resolution_hours,
           round(sum(f.resolution_hours) / nullif(sum(f.resolved_count), 0), 2)
                                                                         AS avg_resolution_hours,
           round(quantile_cont(f.resolution_hours, 0.5), 2)              AS median_resolution_hours,

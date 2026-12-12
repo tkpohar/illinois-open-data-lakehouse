@@ -11,10 +11,12 @@ lakehouse fixtures --db ci.duckdb                       # 1. fixtures → bronze
 lakehouse silver --db ci.duckdb --dq-gate               # 2. build silver; DQ errors fail the step
 lakehouse dq --db ci.duckdb --record \
     --baseline tests/fixtures/dq_baseline.json          # 3. compare with the expected findings
-lakehouse checks report --db ci.duckdb --out dq-report.html   # 4. HTML report, uploaded as an artifact
+lakehouse gold all --db ci.duckdb                       # 4. build the gold layer
+lakehouse dq --gold --db ci.duckdb --record             # 5. gold grain, keys, reconciliation
+lakehouse checks report --db ci.duckdb --out dq-report.html   # 6. HTML report, uploaded as an artifact
 ```
 
-Steps 2 and 3 can fail the build. The report is produced and uploaded as the
+Steps 2, 3 and 5 can fail the build ([gold quality](gold-quality.md) for step 5). The report is produced and uploaded as the
 `dq-report` artifact even when they do, so a failing run can be inspected.
 
 1. **`lakehouse fixtures`** writes every file in `tests/fixtures/` into bronze through the

@@ -194,6 +194,8 @@ def build_parser() -> argparse.ArgumentParser:
     dq.add_argument("tables", nargs="*", metavar="TABLE", help="e.g. silver.crimes (default: all)")
     dq.add_argument("--db", default=str(DEFAULT_DB))
     dq.add_argument("--json", action="store_true", help="Print results as JSON")
+    dq.add_argument("--gold", action="store_true",
+                    help="Run the gold-layer suites (grain, keys, reconciliation) instead")
     dq.add_argument("--fail-on", choices=["warn", "error"], default="error",
                     help="Exit 1 on failures of this severity or worse (default: error)")
     dq.add_argument("--baseline", default=None,
@@ -853,7 +855,12 @@ def _dq(args: argparse.Namespace) -> int:
 
     store = BronzeStore(args.db)
     try:
-        suites = run_all(store.con, args.tables or None)
+        tables = args.tables or None
+        if args.gold:
+            from lakehouse.quality.gold_suites import GOLD_SUITES
+
+            tables = list(GOLD_SUITES) + list(args.tables)
+        suites = run_all(store.con, tables)
         if args.record:
             from lakehouse.quality.results import from_suites, record
 

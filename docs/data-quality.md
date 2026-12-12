@@ -28,6 +28,7 @@ counts warnings), so the command can gate a pipeline or CI. See [severity](sever
 | in range | `in_range(table, col, min=None, max=None)` | value < min or value > max (bounds inclusive; either optional; numbers, dates, timestamps) | ignored |
 | accepted values | `accepted_values(table, col, values)` | value not in the set | ignored |
 | references | `references(table, col, ref_table, ref_col=col)` | value not among the reference table's keys ([referential integrity](referential-integrity.md)); skipped if the reference table is missing | ignored |
+| reconciles | `reconciles(table, expr, ref_table, ref_expr=expr, tolerance=0)` | a table-level figure (`count(*)`, `sum(x)`) differs from the same figure on `ref_table`, or from a constant when `ref_table` is `None` ([gold quality](gold-quality.md)); skipped if `ref_table` is missing | n/a |
 
 Each run returns an `ExpectationResult`: `passed`, `failing_rows`, `total_rows`,
 `failing_share`, up to 5 distinct offending values in `sample` (not for not-null), and
