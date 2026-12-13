@@ -49,7 +49,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 37. Aggregates: daily crime by community area
 - [x] 38. Aggregates: 311 SLA performance by department
 - [x] 39. Gold-layer tests (grain, uniqueness, reconciliation to silver)
-- [ ] 40. Docs: star-schema ERD (Mermaid)
+- [x] 40. Docs: star-schema ERD (Mermaid)
 
 ## Phase 5 — Orchestration & operations
 - [ ] 41. DAG model for pipeline steps (dependencies, retries)

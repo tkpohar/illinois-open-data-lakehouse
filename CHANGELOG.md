@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-13 — Milestone 40: star-schema ERD (Mermaid), Phase 4 complete
+- New `docs/star-schema.md`: Mermaid ER diagrams of the gold layer, with an overview of
+  every table's keys and one diagram per fact, aggregate and snowflaked dimension
+  showing all its columns and the dimensions it joins
+- Generated, not hand-drawn (`lakehouse.gold.erd`): columns and types come from building
+  gold from the fixtures in memory, relationships from the gold `references` checks
+  and primary keys from each table's `unique` (grain) check, so the diagram matches
+  what `lakehouse dq --gold` verifies
+- CLI `lakehouse docs erd` (and `--check`); CI fails if the committed ERD is stale
+- All seven diagrams were rendered with Mermaid 11 to confirm the syntax; tests check
+  each diagram line against the ERD grammar used
+- Tests in `tests/test_star_schema.py`
+
 ## 2026-12-12 — Milestone 39: gold-layer tests (grain, uniqueness, reconciliation)
 - New `reconciles` expectation: a table-level figure (`count(*)`, `sum(x)`) must equal
   the same figure on another table, or a constant, within a tolerance; skipped when the

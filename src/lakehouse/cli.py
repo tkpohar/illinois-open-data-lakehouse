@@ -210,8 +210,10 @@ def build_parser() -> argparse.ArgumentParser:
     dq.add_argument("--record", action="store_true", help="Store results in quality.results")
 
     docs = sub.add_parser("docs", help="Generate documentation from code")
-    docs.add_argument("what", choices=["dictionary"])
-    docs.add_argument("--out", default=None, help="Output path (default: docs/data-dictionary.md)")
+    docs.add_argument("what", choices=["dictionary", "erd"],
+                      help="dictionary: silver data dictionary; erd: gold star-schema ERD")
+    docs.add_argument("--out", default=None,
+                      help="Output path (default: docs/data-dictionary.md / docs/star-schema.md)")
     docs.add_argument(
         "--check", action="store_true", help="Exit 1 if the file is stale instead of writing"
     )
@@ -441,16 +443,19 @@ def main(argv: list[str] | None = None) -> int:
         return _freshness(args, sources)
 
     if args.command == "docs":
-        from lakehouse.silver import dictionary
+        if args.what == "erd":
+            from lakehouse.gold import erd as generator
+        else:
+            from lakehouse.silver import dictionary as generator
 
-        path = args.out or dictionary.DEFAULT_PATH
+        path = args.out or generator.DEFAULT_PATH
         if args.check:
-            if dictionary.check(path):
+            if generator.check(path):
                 print(f"{path} is up to date")
                 return 0
-            print(f"{path} is stale; run `lakehouse docs dictionary`")
+            print(f"{path} is stale; run `lakehouse docs {args.what}`")
             return 1
-        print(f"wrote {dictionary.write(path)}")
+        print(f"wrote {generator.write(path)}")
         return 0
 
     if args.command == "status":

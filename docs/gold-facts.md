@@ -17,6 +17,8 @@ facts (crimes, 311 requests, taxi trips). A step whose inputs are missing (e.g. 
 **skipped** with the reason, along with the facts that need it. Like `lakehouse silver`,
 that is not an error.
 
+The whole gold layer, with every key, is drawn in the [star-schema ERD](star-schema.md).
+
 Pre-summarised tables built from these facts are described in
 [gold aggregates](gold-aggregates.md).
 

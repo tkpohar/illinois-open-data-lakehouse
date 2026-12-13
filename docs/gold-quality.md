@@ -34,6 +34,9 @@ job; see [CI data quality](ci-data-quality.md)).
 Facts also check that their 0/1 count columns (`arrest_count`, `open_count`, …) are 0
 or 1, and that `incident_count` / `request_count` / `trip_count` are always 1.
 
+The `references` checks here are also the source of the relationships drawn in the
+[star-schema ERD](star-schema.md), and each table's `unique` check is its grain there.
+
 ## The `reconciles` expectation
 
 Reconciliation uses a new expectation type, also available for any table:

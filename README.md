@@ -36,6 +36,7 @@ The gold star schema has date and time dimensions (see [docs/gold-dates.md](docs
 and a crime-type dimension (see [docs/gold-crime-types.md](docs/gold-crime-types.md)), with crime, 311
 request and taxi trip fact tables (see [docs/gold-facts.md](docs/gold-facts.md)) and
 aggregates for daily crime by community area and 311 service levels by department (see [docs/gold-aggregates.md](docs/gold-aggregates.md)).
+The whole gold layer is drawn as a Mermaid ERD, generated from code (see [docs/star-schema.md](docs/star-schema.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
 All check results are stored with history (see [docs/dq-results.md](docs/dq-results.md))
@@ -75,6 +76,7 @@ lakehouse silver                                   # build all silver tables in 
 lakehouse silver crimes                            # one table (+ its downstream geo step)
 lakehouse silver --full-refresh                    # rebuild instead of processing only new rows
 lakehouse docs dictionary                          # regenerate docs/data-dictionary.md
+lakehouse docs erd                                 # regenerate docs/star-schema.md (gold ERD)
 lakehouse dq                                       # run data-quality expectation suites
 lakehouse dq --gold                                # gold grain, keys and reconciliation checks
 lakehouse profile silver.crimes                    # column-by-column statistics
@@ -151,6 +153,7 @@ src/lakehouse/
   gold/crime_types.py     crime-type dimension (gold)
   gold/facts.py           fact tables (gold)
   gold/aggregates.py      aggregate tables (gold)
+  gold/erd.py             star-schema ERD generator (docs/star-schema.md)
   gold/build.py           build the gold layer in dependency order
   cli.py                  `lakehouse` command
 seeds/                    reference-data CSVs
