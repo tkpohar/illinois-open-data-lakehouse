@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-14 — Milestone 41: DAG model for pipeline steps (dependencies, retries)
+- New `lakehouse.orchestration` package: `Dag` of named `Step`s with `depends_on` and a
+  `RetryPolicy` (attempts, exponential backoff with a cap, retryable exception types)
+- Deterministic plans (dependencies first, alphabetical among ready steps), generations
+  (`levels()`), selection with upstream/downstream, cycle and unknown-dependency checks,
+  and a Mermaid flowchart (`to_mermaid()`)
+- Runs report each step as `success`, `failed`, `skipped`, `upstream_failed` or
+  `not_run` (`fail_fast`), with attempts, per-attempt errors, timings and results;
+  failures block only their dependents, and missing inputs skip without retrying
+- Steps receive a `RunContext` (run id, parameters, upstream results); the run id is
+  bound for logging, and retries are logged as warnings
+- Docs: `docs/orchestration.md`; tests in `tests/test_orchestration_dag.py`, including
+  a DAG driving the real fixtures → silver → gold → gold-checks layers
+
 ## 2026-12-13 — Milestone 40: star-schema ERD (Mermaid), Phase 4 complete
 - New `docs/star-schema.md`: Mermaid ER diagrams of the gold layer, with an overview of
   every table's keys and one diagram per fact, aggregate and snowflaked dimension

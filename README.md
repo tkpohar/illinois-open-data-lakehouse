@@ -36,6 +36,7 @@ The gold star schema has date and time dimensions (see [docs/gold-dates.md](docs
 and a crime-type dimension (see [docs/gold-crime-types.md](docs/gold-crime-types.md)), with crime, 311
 request and taxi trip fact tables (see [docs/gold-facts.md](docs/gold-facts.md)) and
 aggregates for daily crime by community area and 311 service levels by department (see [docs/gold-aggregates.md](docs/gold-aggregates.md)).
+Pipeline steps are modelled as a DAG with dependencies and retries (see [docs/orchestration.md](docs/orchestration.md)).
 The whole gold layer is drawn as a Mermaid ERD, generated from code (see [docs/star-schema.md](docs/star-schema.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
@@ -154,6 +155,7 @@ src/lakehouse/
   gold/facts.py           fact tables (gold)
   gold/aggregates.py      aggregate tables (gold)
   gold/erd.py             star-schema ERD generator (docs/star-schema.md)
+  orchestration/dag.py    pipeline DAG: dependencies, retries, run results
   gold/build.py           build the gold layer in dependency order
   cli.py                  `lakehouse` command
 seeds/                    reference-data CSVs
