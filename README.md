@@ -36,7 +36,8 @@ The gold star schema has date and time dimensions (see [docs/gold-dates.md](docs
 and a crime-type dimension (see [docs/gold-crime-types.md](docs/gold-crime-types.md)), with crime, 311
 request and taxi trip fact tables (see [docs/gold-facts.md](docs/gold-facts.md)) and
 aggregates for daily crime by community area and 311 service levels by department (see [docs/gold-aggregates.md](docs/gold-aggregates.md)).
-Pipeline steps are modelled as a DAG with dependencies and retries (see [docs/orchestration.md](docs/orchestration.md)).
+Pipeline steps are modelled as a DAG with dependencies and retries (see [docs/orchestration.md](docs/orchestration.md)),
+and `lakehouse run` runs the whole pipeline through it (see [docs/run.md](docs/run.md)).
 The whole gold layer is drawn as a Mermaid ERD, generated from code (see [docs/star-schema.md](docs/star-schema.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
@@ -66,6 +67,8 @@ See [docs/sources.md](docs/sources.md) for keys, system fields and how to add a 
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
+lakehouse run --fixtures --db lh.duckdb            # whole pipeline offline: bronze -> gold + checks
+lakehouse run                                      # whole pipeline from the live APIs
 lakehouse sources                                  # list configured sources
 lakehouse ingest chicago_crimes --max-records 5000 # land raw data in bronze
 lakehouse dedupe chicago_crimes --dry-run          # versions vs. distinct keys in bronze
@@ -156,6 +159,7 @@ src/lakehouse/
   gold/aggregates.py      aggregate tables (gold)
   gold/erd.py             star-schema ERD generator (docs/star-schema.md)
   orchestration/dag.py    pipeline DAG: dependencies, retries, run results
+  orchestration/pipeline.py  the standard pipeline behind `lakehouse run`
   gold/build.py           build the gold layer in dependency order
   cli.py                  `lakehouse` command
 seeds/                    reference-data CSVs

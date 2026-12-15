@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-15 — Milestone 42: `lakehouse run` — full pipeline execution
+- New `lakehouse run`: one ingest step per source, then silver (with reference seeds),
+  gold and the gold checks, run as a DAG (`lakehouse.orchestration.pipeline`) under one
+  run id that is stamped on the bronze rows it ingests
+- `--fixtures` runs the whole pipeline offline from the sample files; `--sources`,
+  `--select` / `--with-upstream`, `--no-gold`, `--no-checks`, `--full-refresh`,
+  `--dq-gate`, `--fail-fast`, `--plan` and `--json`
+- Each source is retried as a whole on network errors (`--ingest-retries`, default 3;
+  `--retry-delay`, default 60 s, doubling); a source that still fails blocks silver,
+  gold and the checks while the other sources finish ingesting
+- Exit code 1 if ingestion, any silver transform or an error-severity gold check fails
+- Docs: `docs/run.md`; tests in `tests/test_run_pipeline.py` (fake API client, fake
+  sleep, fixture runs end to end)
+
 ## 2026-12-14 — Milestone 41: DAG model for pipeline steps (dependencies, retries)
 - New `lakehouse.orchestration` package: `Dag` of named `Step`s with `depends_on` and a
   `RetryPolicy` (attempts, exponential backoff with a cap, retryable exception types)

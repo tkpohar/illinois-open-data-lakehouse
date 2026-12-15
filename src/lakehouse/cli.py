@@ -218,6 +218,36 @@ def build_parser() -> argparse.ArgumentParser:
         "--check", action="store_true", help="Exit 1 if the file is stale instead of writing"
     )
 
+    run = sub.add_parser(
+        "run", help="Run the whole pipeline: ingest -> silver -> gold -> gold checks")
+    run.add_argument("--db", default=str(DEFAULT_DB))
+    run.add_argument("--sources", nargs="+", default=None, metavar="SOURCE",
+                     help="Sources to ingest (default: all configured)")
+    run.add_argument("--fixtures", action="store_true",
+                     help="Ingest the offline fixture files instead of calling the API")
+    run.add_argument("--fixtures-dir", default=None,
+                     help="Fixture directory for --fixtures (default: tests/fixtures)")
+    run.add_argument("--max-records", type=int, default=5000,
+                     help="Per-source record cap for API ingestion")
+    run.add_argument("--full-refresh", action="store_true",
+                     help="Ignore watermarks and rebuild silver from scratch")
+    run.add_argument("--dq-gate", action="store_true",
+                     help="Gate each silver build on its DQ suite")
+    run.add_argument("--no-gold", action="store_true", help="Stop after silver")
+    run.add_argument("--no-checks", action="store_true", help="Skip the gold checks")
+    run.add_argument("--ingest-retries", type=int, default=3, metavar="N",
+                     help="Attempts per source on network errors (default: 3)")
+    run.add_argument("--retry-delay", type=float, default=60.0, metavar="SECONDS",
+                     help="Wait before the first retry; doubles each time (default: 60)")
+    run.add_argument("--select", nargs="+", default=None, metavar="STEP",
+                     help="Run only these steps (add --with-upstream for their inputs)")
+    run.add_argument("--with-upstream", action="store_true")
+    run.add_argument("--fail-fast", action="store_true",
+                     help="Stop at the first failed step")
+    run.add_argument("--plan", action="store_true", help="Print the steps and exit")
+    run.add_argument("--json", action="store_true", help="Print step results as JSON")
+    run.add_argument("--run-id", default=None, help="Override the generated run ID")
+
     gold = sub.add_parser("gold", help="Build gold-layer tables")
     gold.add_argument(
         "what",
@@ -288,6 +318,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "dq":
         return _dq(args)
+
+    if args.command == "run":
+        return _run(args, sources)
 
     if args.command == "gold" and args.what in ("crimes", "requests", "taxi", "aggregates", "all"):
         from lakehouse.gold import aggregates, facts
@@ -676,6 +709,87 @@ def _print_geo(result: silver_geo.GeoResult, with_areas: bool) -> None:
         )
     if not with_areas:
         print("  (no --areas given: community-area lookup skipped)")
+
+
+def _run(args: argparse.Namespace, sources) -> int:
+    import json
+
+    from lakehouse.orchestration.dag import DagError, RetryPolicy
+    from lakehouse.orchestration.pipeline import (
+        DEFAULT_INGEST_RETRY,
+        PipelineOptions,
+        build_pipeline,
+        describe,
+        run_pipeline,
+    )
+
+    names = args.sources or list(sources)
+    unknown = [n for n in names if n not in sources]
+    if unknown:
+        log.error("Unknown source(s) %s. Try: %s", unknown, ", ".join(sources))
+        return 1
+    fixtures_dir = None
+    if args.fixtures:
+        from lakehouse.fixtures import DEFAULT_FIXTURES
+
+        fixtures_dir = args.fixtures_dir or DEFAULT_FIXTURES
+    try:
+        retry = RetryPolicy(max_attempts=args.ingest_retries, delay_s=args.retry_delay,
+                            backoff=DEFAULT_INGEST_RETRY.backoff,
+                            retry_on=DEFAULT_INGEST_RETRY.retry_on)
+    except ValueError as exc:
+        log.error("%s", exc)
+        return 1
+    opts = PipelineOptions(
+        sources={n: sources[n] for n in names},
+        fixtures_dir=fixtures_dir,
+        max_records=args.max_records,
+        full_refresh=args.full_refresh,
+        dq_gate=args.dq_gate,
+        gold=not args.no_gold,
+        gold_checks=not (args.no_gold or args.no_checks),
+        ingest_retry=retry,
+        client_factory=lambda: SocrataClient(app_token=os.getenv("SOCRATA_APP_TOKEN")),
+    )
+    if args.plan:
+        store = BronzeStore(":memory:")
+        try:
+            dag = build_pipeline(store, opts)
+            levels = dag.levels(args.select, args.with_upstream)
+        except DagError as exc:
+            log.error("%s", exc)
+            return 1
+        finally:
+            store.close()
+        for i, level in enumerate(levels, 1):
+            for name in level:
+                deps = dag.steps[name].depends_on
+                after = f"  (after {', '.join(deps)})" if deps else ""
+                print(f"{i}. {name}: {dag.steps[name].description}{after}")
+        return 0
+    try:
+        result = run_pipeline(args.db, opts, select=args.select,
+                              with_upstream=args.with_upstream, fail_fast=args.fail_fast,
+                              run_id=args.run_id)
+    except DagError as exc:
+        log.error("%s", exc)
+        return 1
+    if args.json:
+        print(json.dumps({"run_id": result.run_id, "ok": result.ok,
+                          "duration_s": result.duration_s,
+                          "steps": [s.to_dict() for s in result.steps]}, indent=2))
+    else:
+        print(f"run {result.run_id}")
+        for s in result.steps:
+            tries = f", {s.attempts} attempts" if s.attempts > 1 else ""
+            if s.status == "success":
+                detail = describe(s.name, s.result)
+            else:
+                detail = s.error or ""
+            print(f"  [{s.status}] {s.name} ({s.duration_s:.2f}s{tries}) {detail}".rstrip())
+        print(f"{result.summary()} in {result.duration_s:.2f}s"
+              + ("" if result.ok else " (FAILED)"))
+    return 0 if result.ok else 1
 
 
 def _silver(args: argparse.Namespace) -> int:

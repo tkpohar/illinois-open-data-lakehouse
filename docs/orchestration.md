@@ -7,7 +7,7 @@ reports what happened to every step.
 
 The [silver transform registry](silver-framework.md) does the same within the silver
 layer. The DAG strings whole layers together (ingest, silver, gold, checks).
-`lakehouse run` (Milestone 42) will run the standard pipeline through it.
+`lakehouse run` runs the standard pipeline through it ([run](run.md)).
 
 ## Defining a pipeline
 

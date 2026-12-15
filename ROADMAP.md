@@ -53,7 +53,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 
 ## Phase 5 — Orchestration & operations
 - [x] 41. DAG model for pipeline steps (dependencies, retries)
-- [ ] 42. `lakehouse run` — full pipeline execution
+- [x] 42. `lakehouse run` — full pipeline execution
 - [ ] 43. Scheduled GitHub Actions pipeline on sample data
 - [ ] 44. Backfill command with date ranges
 - [ ] 45. Pipeline run history + duration metrics
