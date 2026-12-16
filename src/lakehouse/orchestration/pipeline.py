@@ -179,3 +179,26 @@ def describe(step: str, result: Any) -> str:
         tables = sum(not s.skipped for s in result)
         return f"{sum(r.passed for r in ran)}/{len(ran)} checks passed on {tables} tables"
     return ""
+
+
+def markdown_summary(run: DagRun, title: str = "Lakehouse pipeline") -> str:
+    """A Markdown report of a run (for ``$GITHUB_STEP_SUMMARY``)."""
+    icon = {"success": "✅", "failed": "❌", "skipped": "⏭️", "upstream_failed": "⛔",
+            "not_run": "⏹️"}
+    verdict = "succeeded" if run.ok else "**failed**"
+    lines = [
+        f"## {title}: {verdict}",
+        "",
+        f"Run `{run.run_id}`: {run.summary()} in {run.duration_s:.2f}s.",
+        "",
+        "| Step | Status | Attempts | Duration | Detail |",
+        "|---|---|---|---|---|",
+    ]
+    for s in run.steps:
+        if s.status == "success":
+            detail = describe(s.name, s.result)
+        else:
+            detail = (s.error or "").replace("|", "\\|").replace("\n", " ")
+        lines.append(f"| `{s.name}` | {icon.get(s.status, '')} {s.status} | {s.attempts} | "
+                     f"{s.duration_s:.2f}s | {detail} |")
+    return "\n".join(lines) + "\n"

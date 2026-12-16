@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-16 — Milestone 43: scheduled GitHub Actions pipeline on sample data
+- New workflow `.github/workflows/pipeline.yml`: daily at 06:17 UTC and on demand
+  (with an optional full refresh), it runs `lakehouse run --fixtures --dq-gate`, records
+  the gold checks and builds the HTML data-quality report
+- The run's step table goes to the GitHub job summary, and `run.json`, the DQ report
+  and the DuckDB file are uploaded as the `pipeline-run` artifact even when it fails
+- Read-only permissions, one run at a time, 20-minute timeout; run ids
+  `gh-<run id>-<attempt>` are stamped on the bronze rows
+- `lakehouse run --json-out PATH` writes the step results to a file;
+  `--summary PATH` appends a Markdown table of the steps
+- Docs: `docs/scheduled-pipeline.md`; tests in `tests/test_scheduled_pipeline.py`
+  (triggers, permissions, every `lakehouse` command in the workflow parses, and the
+  workflow's commands run end to end); the workflow also passes actionlint
+
 ## 2026-12-15 — Milestone 42: `lakehouse run` — full pipeline execution
 - New `lakehouse run`: one ingest step per source, then silver (with reference seeds),
   gold and the gold checks, run as a DAG (`lakehouse.orchestration.pipeline`) under one

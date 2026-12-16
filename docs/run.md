@@ -15,7 +15,12 @@ lakehouse run --sources chicago_crimes            # only some sources
 lakehouse run --select gold --with-upstream       # one step and everything it needs
 lakehouse run --full-refresh --dq-gate            # ignore watermarks, gate silver on DQ
 lakehouse run --fixtures --json --db lh.duckdb    # step results as JSON
+lakehouse run --fixtures --json-out run.json --summary summary.md  # files for CI
 ```
+
+`--json-out` writes the JSON results to a file while still printing the usual lines.
+`--summary` appends a Markdown table of the steps, which is how the
+[scheduled pipeline](scheduled-pipeline.md) fills in the GitHub job summary.
 
 ## Steps
 

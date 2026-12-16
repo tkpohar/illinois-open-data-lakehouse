@@ -1,0 +1,58 @@
+name: Scheduled pipeline
+
+# Runs the whole lakehouse pipeline (ingest -> silver -> gold -> gold checks) every day
+# on the offline sample data, so a regression in any layer shows up even on days with
+# no commits (e.g. a dependency release). See docs/scheduled-pipeline.md.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"  # daily at 06:17 UTC
+  workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: "Rebuild silver from scratch (--full-refresh)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-pipeline
+  cancel-in-progress: false
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Plan
+        run: lakehouse run --fixtures --plan
+      - name: Run the pipeline on the sample data
+        env:
+          FULL_REFRESH: ${{ inputs.full_refresh && '--full-refresh' || '' }}
+        run: >-
+          lakehouse --log-json run --fixtures --db pipeline.duckdb --dq-gate
+          --run-id "gh-${{ github.run_id }}-${{ github.run_attempt }}"
+          --json-out run.json --summary "$GITHUB_STEP_SUMMARY" $FULL_REFRESH
+      - name: Gold results into the data-quality report
+        if: always()
+        run: lakehouse dq --gold --db pipeline.duckdb --record
+      - name: HTML data-quality report
+        if: always()
+        run: lakehouse checks report --db pipeline.duckdb --out dq-report.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pipeline-run
+          path: |
+            run.json
+            dq-report.html
+            pipeline.duckdb
+          retention-days: 14
+          if-no-files-found: warn

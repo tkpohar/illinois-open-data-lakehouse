@@ -246,6 +246,10 @@ def build_parser() -> argparse.ArgumentParser:
                      help="Stop at the first failed step")
     run.add_argument("--plan", action="store_true", help="Print the steps and exit")
     run.add_argument("--json", action="store_true", help="Print step results as JSON")
+    run.add_argument("--json-out", default=None, metavar="PATH",
+                     help="Also write the step results as JSON to this file")
+    run.add_argument("--summary", default=None, metavar="PATH",
+                     help="Append a Markdown summary to this file (e.g. $GITHUB_STEP_SUMMARY)")
     run.add_argument("--run-id", default=None, help="Override the generated run ID")
 
     gold = sub.add_parser("gold", help="Build gold-layer tables")
@@ -713,6 +717,7 @@ def _print_geo(result: silver_geo.GeoResult, with_areas: bool) -> None:
 
 def _run(args: argparse.Namespace, sources) -> int:
     import json
+    from pathlib import Path
 
     from lakehouse.orchestration.dag import DagError, RetryPolicy
     from lakehouse.orchestration.pipeline import (
@@ -720,6 +725,7 @@ def _run(args: argparse.Namespace, sources) -> int:
         PipelineOptions,
         build_pipeline,
         describe,
+        markdown_summary,
         run_pipeline,
     )
 
@@ -774,10 +780,16 @@ def _run(args: argparse.Namespace, sources) -> int:
     except DagError as exc:
         log.error("%s", exc)
         return 1
-    if args.json:
-        print(json.dumps({"run_id": result.run_id, "ok": result.ok,
+    payload = json.dumps({"run_id": result.run_id, "ok": result.ok,
                           "duration_s": result.duration_s,
-                          "steps": [s.to_dict() for s in result.steps]}, indent=2))
+                          "steps": [s.to_dict() for s in result.steps]}, indent=2)
+    if args.json_out:
+        Path(args.json_out).write_text(payload + "\n")
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as fh:
+            fh.write(markdown_summary(result))
+    if args.json:
+        print(payload)
     else:
         print(f"run {result.run_id}")
         for s in result.steps:

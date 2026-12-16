@@ -37,7 +37,8 @@ and a crime-type dimension (see [docs/gold-crime-types.md](docs/gold-crime-types
 request and taxi trip fact tables (see [docs/gold-facts.md](docs/gold-facts.md)) and
 aggregates for daily crime by community area and 311 service levels by department (see [docs/gold-aggregates.md](docs/gold-aggregates.md)).
 Pipeline steps are modelled as a DAG with dependencies and retries (see [docs/orchestration.md](docs/orchestration.md)),
-and `lakehouse run` runs the whole pipeline through it (see [docs/run.md](docs/run.md)).
+and `lakehouse run` runs the whole pipeline through it (see [docs/run.md](docs/run.md)),
+daily on GitHub Actions on the sample data (see [docs/scheduled-pipeline.md](docs/scheduled-pipeline.md)).
 The whole gold layer is drawn as a Mermaid ERD, generated from code (see [docs/star-schema.md](docs/star-schema.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
 Daily volumes are screened for anomalies with `lakehouse anomalies` (see [docs/anomalies.md](docs/anomalies.md)).
