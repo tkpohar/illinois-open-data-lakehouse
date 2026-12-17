@@ -187,8 +187,13 @@ class SocrataClient:
         source: SourceConfig,
         since: str | None = None,
         max_records: int | None = None,
+        where: str | None = None,
     ) -> Iterator[dict[str, Any]]:
-        """Yield records, optionally only those updated after `since` (ISO timestamp)."""
+        """Yield records, optionally only those updated after `since` (ISO timestamp).
+
+        ``where`` is an extra SoQL condition (e.g. a backfill date window), ANDed with the
+        ``since`` filter when both are given.
+        """
         offset, yielded = 0, 0
         order = source.incremental_column or source.primary_key
         while True:
@@ -201,8 +206,12 @@ class SocrataClient:
             if source.uses_system_fields:
                 # System fields (:id, :created_at, :updated_at) are omitted unless selected.
                 params["$select"] = ":*, *"
+            conditions = [f"({where})"] if where else []
             if since and source.incremental_column:
-                params["$where"] = f"{source.incremental_column} > '{since}'"
+                conditions.append(f"{source.incremental_column} > '{since}'")
+            if conditions:
+                # A lone `since` filter keeps its historical form (no parentheses).
+                params["$where"] = " AND ".join(conditions) if where else conditions[0]
 
             page = self._get(source.endpoint, params)
             log.debug(

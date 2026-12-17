@@ -6,12 +6,17 @@
 #                                                  (default 36 / 72)
 #   data_warn_hours / data_error_hours             age of the newest record (the
 #                                                  watermark); only checked when set
+#
+# event_column (optional): when the record's event happened. `lakehouse backfill
+#   --by event` filters date windows on it (see docs/backfill.md); without it the
+#   incremental column is used.
 sources:
   chicago_crimes:
     domain: data.cityofchicago.org
     dataset_id: ijzp-q8t2
     description: Crimes - 2001 to Present
     incremental_column: updated_on
+    event_column: date
     primary_key: id
     freshness:  # the portal publishes with a delay of about a week
       data_warn_hours: 240
@@ -22,6 +27,7 @@ sources:
     dataset_id: v6vf-nfxy
     description: 311 Service Requests
     incremental_column: last_modified_date
+    event_column: created_date
     primary_key: sr_number
     freshness:  # requests are modified around the clock
       data_warn_hours: 48
@@ -32,6 +38,7 @@ sources:
     dataset_id: wrvz-psew
     description: Taxi Trips (2013-2023)
     incremental_column: trip_start_timestamp
+    event_column: trip_start_timestamp
     primary_key: trip_id
 
   # State of Illinois portal. The dataset has no documented unique column, so the
@@ -42,4 +49,5 @@ sources:
     dataset_id: s2ps-ct5e
     description: City of Urbana Police Arrests (data.illinois.gov, up to 2023)
     incremental_column: ":updated_at"
+    event_column: date_of_arrest
     primary_key: ":id"

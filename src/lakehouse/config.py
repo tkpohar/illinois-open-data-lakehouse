@@ -46,6 +46,9 @@ class SourceConfig:
     incremental_column: str | None = None
     description: str = ""
     freshness: FreshnessPolicy = FreshnessPolicy()
+    #: When a record's event happened (crime date, request creation, ...); used by
+    #: ``lakehouse backfill --by event``. Defaults to ``incremental_column`` there.
+    event_column: str | None = None
 
     @property
     def endpoint(self) -> str:

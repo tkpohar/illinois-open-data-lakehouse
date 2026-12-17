@@ -252,6 +252,40 @@ def build_parser() -> argparse.ArgumentParser:
                      help="Append a Markdown summary to this file (e.g. $GITHUB_STEP_SUMMARY)")
     run.add_argument("--run-id", default=None, help="Override the generated run ID")
 
+    bf = sub.add_parser(
+        "backfill", help="Reload a date range into bronze, window by window")
+    bf.add_argument("--start", metavar="YYYY-MM-DD",
+                    help="First day to load (inclusive; required unless --history)")
+    bf.add_argument("--end", metavar="YYYY-MM-DD",
+                    help="Last day to load (inclusive; required unless --history)")
+    bf.add_argument("--sources", nargs="+", default=None, metavar="SOURCE",
+                    help="Sources to backfill (default: all configured)")
+    bf.add_argument("--chunk", choices=["day", "week", "month"], default="month",
+                    help="Window size; one API query per source and window (default: month)")
+    bf.add_argument("--by", choices=["event", "updated"], default="event",
+                    help="Filter on the event_column (default) or the incremental column")
+    bf.add_argument("--max-records", type=int, default=50_000,
+                    help="Per-window record cap; capped windows are reported as truncated")
+    bf.add_argument("--db", default=str(DEFAULT_DB))
+    bf.add_argument("--fixtures", action="store_true",
+                    help="Filter the offline fixture files instead of calling the API")
+    bf.add_argument("--fixtures-dir", default=None,
+                    help="Fixture directory for --fixtures (default: tests/fixtures)")
+    bf.add_argument("--force", action="store_true",
+                    help="Reload windows that an earlier backfill already loaded")
+    bf.add_argument("--fail-fast", action="store_true",
+                    help="Stop at the first failed window")
+    bf.add_argument("--plan", action="store_true",
+                    help="Print the windows and their filters, then exit")
+    bf.add_argument("--build", action="store_true",
+                    help="Afterwards run silver, gold and the gold checks")
+    bf.add_argument("--dq-gate", action="store_true",
+                    help="With --build: gate each silver build on its DQ suite")
+    bf.add_argument("--history", action="store_true",
+                    help="Show the logged backfill windows instead of running")
+    bf.add_argument("--json", action="store_true", help="Print the result as JSON")
+    bf.add_argument("--backfill-id", default=None, help="Override the generated ID")
+
     gold = sub.add_parser("gold", help="Build gold-layer tables")
     gold.add_argument(
         "what",
@@ -325,6 +359,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "run":
         return _run(args, sources)
+
+    if args.command == "backfill":
+        return _backfill(args, sources)
 
     if args.command == "gold" and args.what in ("crimes", "requests", "taxi", "aggregates", "all"):
         from lakehouse.gold import aggregates, facts
@@ -802,6 +839,101 @@ def _run(args: argparse.Namespace, sources) -> int:
         print(f"{result.summary()} in {result.duration_s:.2f}s"
               + ("" if result.ok else " (FAILED)"))
     return 0 if result.ok else 1
+
+
+def _backfill(args: argparse.Namespace, sources) -> int:
+    import json
+
+    from lakehouse.orchestration.backfill import (
+        BackfillError,
+        BackfillOptions,
+        backfill_history,
+        plan_backfill,
+        run_backfill,
+    )
+
+    names = args.sources or list(sources)
+    unknown = [n for n in names if n not in sources]
+    if unknown:
+        log.error("Unknown source(s) %s. Try: %s", unknown, ", ".join(sources))
+        return 1
+    if args.history:
+        store = BronzeStore(args.db)
+        try:
+            rows = [r for r in backfill_history(store) if r["source"] in names]
+        finally:
+            store.close()
+        if args.json:
+            print(json.dumps(rows, indent=2, default=str))
+            return 0
+        if not rows:
+            print("no backfills logged")
+        for r in rows:
+            note = " (truncated)" if r["truncated"] else ""
+            err = f" {r['error']}" if r["error"] else ""
+            print(f"{r['backfill_id']} {r['source']} {r['column_name']} "
+                  f"{r['window_start']}..{r['window_end']} [{r['status']}] "
+                  f"{r['records']} records{note}{err}")
+        return 0
+    if not (args.start and args.end):
+        log.error("--start and --end are required (or use --history)")
+        return 1
+    fixtures_dir = None
+    if args.fixtures:
+        from lakehouse.fixtures import DEFAULT_FIXTURES
+
+        fixtures_dir = args.fixtures_dir or DEFAULT_FIXTURES
+    try:
+        opts = BackfillOptions(
+            sources={n: sources[n] for n in names}, start=args.start, end=args.end,
+            chunk=args.chunk, by=args.by, max_records=args.max_records,
+            fixtures_dir=fixtures_dir, force=args.force, fail_fast=args.fail_fast,
+            client_factory=lambda: SocrataClient(app_token=os.getenv("SOCRATA_APP_TOKEN")),
+        )
+        plan = plan_backfill(opts)
+    except BackfillError as exc:
+        log.error("%s", exc)
+        return 1
+    if args.plan:
+        for item in plan:
+            print(f"{item.source} {item.window}: {item.where}")
+        print(f"{len(plan)} windows")
+        return 0
+    store = BronzeStore(args.db)
+    try:
+        result = run_backfill(store, opts, backfill_id=args.backfill_id)
+    finally:
+        store.close()
+    build = None
+    if args.build and result.ok:
+        from lakehouse.orchestration.pipeline import PipelineOptions, run_pipeline
+
+        build = run_pipeline(
+            args.db,
+            PipelineOptions(sources=opts.sources, dq_gate=args.dq_gate),
+            select=["silver", "gold", "gold_checks"])
+    if args.json:
+        payload = result.to_dict()
+        if build is not None:
+            payload["build"] = {"run_id": build.run_id, "ok": build.ok,
+                                "steps": [s.to_dict() for s in build.steps]}
+        print(json.dumps(payload, indent=2, default=str))
+    else:
+        print(f"backfill {result.backfill_id}")
+        for w in result.windows:
+            note = " (truncated)" if w.truncated else ""
+            detail = f"{w.records} records{note}" if w.status == "success" else w.error
+            print(f"  [{w.status}] {w.source} {w.window}: {detail}")
+        print(result.summary() + ("" if result.ok else " (FAILED)"))
+        if args.build and not result.ok:
+            print("build skipped: the backfill had failed windows")
+        if build is not None:
+            print(f"build {build.run_id}: {build.summary()}"
+                  + ("" if build.ok else " (FAILED)"))
+            for s in build.steps:
+                if s.status != "success":
+                    print(f"  [{s.status}] {s.name} {s.error or ''}".rstrip())
+    return 0 if result.ok and (build is None or build.ok) else 1
 
 
 def _silver(args: argparse.Namespace) -> int:

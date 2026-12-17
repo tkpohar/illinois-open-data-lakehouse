@@ -191,8 +191,12 @@ class BronzeStore:
         incremental_column: str | None = None,
         run_id: str | None = None,
         request_stats: Any = None,
+        record_watermark: bool = True,
     ) -> int:
         """Append records; ``run_id`` defaults to the current logging run context.
+
+        ``record_watermark=False`` logs the run with a NULL watermark, so it never moves
+        the source's incremental position (backfills of old date ranges use this).
 
         ``request_stats`` (e.g. ``SocrataClient.stats``) is read *after* the records are
         consumed and stored with the run in ``bronze._ingestion_log``.
@@ -228,6 +232,8 @@ class BronzeStore:
             if previous is not None:
                 self.last_drift = compare(previous, snap)
                 self._save_drift(self.last_drift, started)
+        if not record_watermark:
+            watermark = None
         finished = datetime.now(timezone.utc).replace(tzinfo=None)
         metrics = [
             getattr(request_stats, attr, None)

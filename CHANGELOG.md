@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-17 — Milestone 44: backfill command with date ranges
+- New `lakehouse backfill --start YYYY-MM-DD --end YYYY-MM-DD` reloads a date range
+  into bronze, one window per query: `--chunk day|week|month` (calendar months by
+  default), half-open windows that never overlap or leave gaps
+- Filters on the new per-source `event_column` (`--by event`, default: crime date,
+  311 creation, trip start, arrest date) or the incremental column (`--by updated`);
+  `SocrataClient.fetch(where=...)` ANDs the window with any `since` filter
+- Backfilled runs are logged without a watermark (`BronzeStore.write(record_watermark=
+  False)`), so reloading old data never makes the next incremental run skip records
+- Every window is recorded in `bronze._backfill_log`; windows that already succeeded
+  are skipped on re-runs (`--force` reloads), failed windows are retried by the next
+  backfill, `--fail-fast` stops at the first failure; windows that hit the per-window
+  `--max-records` cap are reported as truncated
+- `--plan`, `--history`, `--json`, `--fixtures` (offline, filters the sample files) and
+  `--build` (then silver, gold and the gold checks; skipped when a window failed);
+  exit code 1 if any window failed
+- Docs: `docs/backfill.md`, `docs/sources.md`; tests in `tests/test_backfill.py`
+  (windows, filters, watermark safety, resume, failures, CLI end to end)
+
 ## 2026-12-16 — Milestone 43: scheduled GitHub Actions pipeline on sample data
 - New workflow `.github/workflows/pipeline.yml`: daily at 06:17 UTC and on demand
   (with an optional full refresh), it runs `lakehouse run --fixtures --dq-gate`, records

@@ -2,14 +2,16 @@
 
 All four sources are Socrata (SODA) APIs, configured in `config/sources.yaml` and fetched
 by the same `SocrataClient`. A source needs a `domain`, a `dataset_id` and a
-`primary_key`; `incremental_column` enables watermark-based incremental loads.
+`primary_key`; `incremental_column` enables watermark-based incremental loads, and
+`event_column` (when the event happened) is what `lakehouse backfill` filters date
+ranges on (see [backfill.md](backfill.md)).
 
-| Source | Portal | Dataset | Primary key | Incremental column |
-|---|---|---|---|---|
-| `chicago_crimes` | data.cityofchicago.org | `ijzp-q8t2` | `id` | `updated_on` |
-| `chicago_311_requests` | data.cityofchicago.org | `v6vf-nfxy` | `sr_number` | `last_modified_date` |
-| `chicago_taxi_trips` | data.cityofchicago.org | `wrvz-psew` | `trip_id` | `trip_start_timestamp` |
-| `illinois_urbana_arrests` | data.illinois.gov | `s2ps-ct5e` | `:id` | `:updated_at` |
+| Source | Portal | Dataset | Primary key | Incremental column | Event column |
+|---|---|---|---|---|---|
+| `chicago_crimes` | data.cityofchicago.org | `ijzp-q8t2` | `id` | `updated_on` | `date` |
+| `chicago_311_requests` | data.cityofchicago.org | `v6vf-nfxy` | `sr_number` | `last_modified_date` | `created_date` |
+| `chicago_taxi_trips` | data.cityofchicago.org | `wrvz-psew` | `trip_id` | `trip_start_timestamp` | `trip_start_timestamp` |
+| `illinois_urbana_arrests` | data.illinois.gov | `s2ps-ct5e` | `:id` | `:updated_at` | `date_of_arrest` |
 
 ## State of Illinois: City of Urbana Police Arrests
 
@@ -60,6 +62,7 @@ sources:
     description: Short description
     primary_key: id                  # or ":id" for the Socrata row id
     incremental_column: updated_at   # or ":updated_at"; omit for full loads only
+    event_column: created_at         # optional; what `lakehouse backfill` filters on
 ```
 
 Then `lakehouse sources` lists it and `lakehouse ingest my_source` loads it into

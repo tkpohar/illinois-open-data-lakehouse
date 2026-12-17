@@ -55,7 +55,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 41. DAG model for pipeline steps (dependencies, retries)
 - [x] 42. `lakehouse run` — full pipeline execution
 - [x] 43. Scheduled GitHub Actions pipeline on sample data
-- [ ] 44. Backfill command with date ranges
+- [x] 44. Backfill command with date ranges
 - [ ] 45. Pipeline run history + duration metrics
 - [ ] 46. Alerting hooks (failed run / DQ failure)
 - [ ] 47. Dockerfile + docker-compose
