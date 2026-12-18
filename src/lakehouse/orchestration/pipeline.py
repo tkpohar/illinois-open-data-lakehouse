@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import duckdb
 import requests
 
 from lakehouse.config import SourceConfig
@@ -151,7 +152,10 @@ def build_pipeline(store: BronzeStore, opts: PipelineOptions) -> Dag:
 def run_pipeline(db: str | Path, opts: PipelineOptions, *,
                  select: Iterable[str] | None = None, with_upstream: bool = False,
                  fail_fast: bool = False, run_id: str | None = None,
-                 sleep: Callable[[float], None] | None = None) -> DagRun:
+                 sleep: Callable[[float], None] | None = None,
+                 record: bool = True, trigger: str | None = None) -> DagRun:
+    """Run the pipeline on ``db``; with ``record`` (default) the result is stored in
+    ``ops.pipeline_runs`` / ``ops.pipeline_step_runs`` (see ``history``)."""
     store = BronzeStore(db)
     try:
         dag = build_pipeline(store, opts)
@@ -159,7 +163,19 @@ def run_pipeline(db: str | Path, opts: PipelineOptions, *,
                                   "fail_fast": fail_fast, "run_id": run_id}
         if sleep is not None:
             kwargs["sleep"] = sleep
-        return dag.run(**kwargs)
+        result = dag.run(**kwargs)
+        if record:
+            from lakehouse.orchestration.history import record_run
+
+            params = {"sources": sorted(opts.sources),
+                      "mode": "fixtures" if opts.fixtures_dir is not None else "api",
+                      "full_refresh": opts.full_refresh, "dq_gate": opts.dq_gate,
+                      "select": list(select) if select else None}
+            try:
+                record_run(store.con, result, trigger=trigger, params=params)
+            except duckdb.Error:  # history must never turn a finished run into a crash
+                log.exception("Could not record pipeline run %s", result.run_id)
+        return result
     finally:
         store.close()
 

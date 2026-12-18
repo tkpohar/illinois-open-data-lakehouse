@@ -39,6 +39,7 @@ aggregates for daily crime by community area and 311 service levels by departmen
 Pipeline steps are modelled as a DAG with dependencies and retries (see [docs/orchestration.md](docs/orchestration.md)),
 and `lakehouse run` runs the whole pipeline through it (see [docs/run.md](docs/run.md)),
 daily on GitHub Actions on the sample data (see [docs/scheduled-pipeline.md](docs/scheduled-pipeline.md)).
+Each run is recorded with per-step durations, shown by `lakehouse runs` (see [docs/run-history.md](docs/run-history.md)).
 History is reloaded by date range, window by window, with `lakehouse backfill` (see [docs/backfill.md](docs/backfill.md)).
 The whole gold layer is drawn as a Mermaid ERD, generated from code (see [docs/star-schema.md](docs/star-schema.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
@@ -71,6 +72,7 @@ pip install -e ".[dev]"
 
 lakehouse run --fixtures --db lh.duckdb            # whole pipeline offline: bronze -> gold + checks
 lakehouse run                                      # whole pipeline from the live APIs
+lakehouse runs --stats                             # run history: per-step duration metrics
 lakehouse backfill --start 2024-01-01 --end 2024-06-30 --sources chicago_crimes  # reload history by month
 lakehouse sources                                  # list configured sources
 lakehouse ingest chicago_crimes --max-records 5000 # land raw data in bronze
@@ -163,6 +165,7 @@ src/lakehouse/
   gold/erd.py             star-schema ERD generator (docs/star-schema.md)
   orchestration/dag.py    pipeline DAG: dependencies, retries, run results
   orchestration/pipeline.py  the standard pipeline behind `lakehouse run`
+  orchestration/history.py   run history and duration metrics (`lakehouse runs`)
   orchestration/backfill.py  date-range backfills behind `lakehouse backfill`
   gold/build.py           build the gold layer in dependency order
   cli.py                  `lakehouse` command

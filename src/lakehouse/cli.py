@@ -251,6 +251,24 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--summary", default=None, metavar="PATH",
                      help="Append a Markdown summary to this file (e.g. $GITHUB_STEP_SUMMARY)")
     run.add_argument("--run-id", default=None, help="Override the generated run ID")
+    run.add_argument("--trigger", default="cli",
+                     help="Label stored with the run history (e.g. schedule, manual)")
+    run.add_argument("--no-record", action="store_true",
+                     help="Do not store the run in ops.pipeline_runs")
+
+    runs = sub.add_parser("runs", help="Pipeline run history and duration metrics")
+    runs.add_argument("--db", default=str(DEFAULT_DB))
+    runs.add_argument("--limit", type=int, default=20, help="Runs to list (default: 20)")
+    runs.add_argument("--failed", action="store_true", help="Only failed runs")
+    runs.add_argument("--run-id", default=None, help="Show the steps of one run")
+    runs.add_argument("--stats", action="store_true",
+                      help="Duration metrics per step over the last --last runs")
+    runs.add_argument("--last", type=int, default=30, metavar="N",
+                      help="Window for --stats (default: 30 runs)")
+    runs.add_argument("--slow-factor", type=float, default=2.0,
+                      help="--stats: slow when the last duration exceeds this x median")
+    runs.add_argument("--pipeline", default=None, help="Only this pipeline")
+    runs.add_argument("--json", action="store_true", help="Print as JSON")
 
     bf = sub.add_parser(
         "backfill", help="Reload a date range into bronze, window by window")
@@ -362,6 +380,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "backfill":
         return _backfill(args, sources)
+
+    if args.command == "runs":
+        return _runs(args)
 
     if args.command == "gold" and args.what in ("crimes", "requests", "taxi", "aggregates", "all"):
         from lakehouse.gold import aggregates, facts
@@ -813,7 +834,8 @@ def _run(args: argparse.Namespace, sources) -> int:
     try:
         result = run_pipeline(args.db, opts, select=args.select,
                               with_upstream=args.with_upstream, fail_fast=args.fail_fast,
-                              run_id=args.run_id)
+                              run_id=args.run_id, record=not args.no_record,
+                              trigger=args.trigger)
     except DagError as exc:
         log.error("%s", exc)
         return 1
@@ -839,6 +861,76 @@ def _run(args: argparse.Namespace, sources) -> int:
         print(f"{result.summary()} in {result.duration_s:.2f}s"
               + ("" if result.ok else " (FAILED)"))
     return 0 if result.ok else 1
+
+
+def _fmt_s(value) -> str:
+    return "-" if value is None else f"{value:.2f}s"
+
+
+def _runs(args: argparse.Namespace) -> int:
+    import json
+
+    from lakehouse.orchestration.history import run_history, run_stats, run_steps, step_stats
+
+    if args.limit < 1 or args.last < 1:
+        log.error("--limit and --last must be at least 1")
+        return 1
+    store = BronzeStore(args.db)
+    try:
+        con = store.con
+        if args.run_id:
+            steps = run_steps(con, args.run_id)
+            if not steps:
+                log.error("No recorded run %r", args.run_id)
+                return 1
+            if args.json:
+                print(json.dumps(steps, indent=2, default=str))
+                return 0
+            print(f"run {args.run_id}")
+            for st in steps:
+                tries = f", {st['attempts']} attempts" if st["attempts"] > 1 else ""
+                err = f" {st['error']}" if st["error"] else ""
+                print(f"  [{st['status']}] {st['step']} "
+                      f"({_fmt_s(st['duration_s'])}{tries}){err}")
+            return 0
+        if args.stats:
+            overall = run_stats(con, last=args.last, pipeline=args.pipeline)
+            steps = step_stats(con, last=args.last, pipeline=args.pipeline,
+                               slow_factor=args.slow_factor)
+            if args.json:
+                print(json.dumps({"runs": overall, "steps": steps}, indent=2, default=str))
+                return 0
+            if not overall["runs"]:
+                print("no runs recorded")
+                return 0
+            print(f"last {overall['runs']} runs: {overall['success_rate_pct']}% succeeded, "
+                  f"median {_fmt_s(overall['median_s'])}, p95 {_fmt_s(overall['p95_s'])}, "
+                  f"max {_fmt_s(overall['max_s'])}")
+            print(f"{'step':<34}{'runs':>5}{'ok %':>7}{'median':>9}{'p95':>9}{'max':>9}"
+                  f"{'last':>9}")
+            for st in steps:
+                flag = "  SLOW" if st["slow"] else ""
+                print(f"{st['step']:<34}{st['runs']:>5}{st['success_rate_pct']:>7}"
+                      f"{_fmt_s(st['median_s']):>9}{_fmt_s(st['p95_s']):>9}"
+                      f"{_fmt_s(st['max_s']):>9}{_fmt_s(st['last_duration_s']):>9}{flag}")
+            return 0
+        rows = run_history(con, args.limit, pipeline=args.pipeline,
+                           status="failed" if args.failed else None)
+    finally:
+        store.close()
+    if args.json:
+        print(json.dumps(rows, indent=2, default=str))
+        return 0
+    if not rows:
+        print("no runs recorded")
+    for r in rows:
+        started = r["started_at"].strftime("%Y-%m-%d %H:%M:%S") if r["started_at"] else "-"
+        problems = [f"{r[k]} {k.replace('_', ' ')}" for k in
+                    ("failed", "upstream_failed", "not_run") if r[k]]
+        detail = f" ({', '.join(problems)})" if problems else ""
+        print(f"{started}  {r['run_id']:<34} {r['status']:<8} {_fmt_s(r['duration_s']):>9}  "
+              f"{r['succeeded']}/{r['steps']} steps ok  {r['trigger'] or '-'}{detail}")
+    return 0
 
 
 def _backfill(args: argparse.Namespace, sources) -> int:
@@ -911,7 +1003,7 @@ def _backfill(args: argparse.Namespace, sources) -> int:
         build = run_pipeline(
             args.db,
             PipelineOptions(sources=opts.sources, dq_gate=args.dq_gate),
-            select=["silver", "gold", "gold_checks"])
+            select=["silver", "gold", "gold_checks"], trigger="backfill")
     if args.json:
         payload = result.to_dict()
         if build is not None:

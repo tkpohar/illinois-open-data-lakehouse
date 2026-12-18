@@ -139,6 +139,9 @@ class DagRun:
     run_id: str
     steps: list[StepRun]
     duration_s: float = 0.0
+    pipeline: str = ""
+    started_at: datetime | None = None  # UTC, naive
+    finished_at: datetime | None = None
 
     @property
     def ok(self) -> bool:
@@ -288,6 +291,7 @@ class Dag:
         runs: dict[str, StepRun] = {}
         stop = False
         t_run = clock()
+        started_at = datetime.now(timezone.utc).replace(tzinfo=None)
         with run_context(run_id):
             log.info("Pipeline %s: %d steps", self.name, len(order),
                      extra={"pipeline": self.name, "steps": order})
@@ -298,7 +302,9 @@ class Dag:
                 runs[name] = self._run_step(self.steps[name], runs, ctx, sleep, clock)
                 if fail_fast and runs[name].status == "failed":
                     stop = True
-            result = DagRun(run_id, [runs[n] for n in order], round(clock() - t_run, 3))
+            result = DagRun(run_id, [runs[n] for n in order], round(clock() - t_run, 3),
+                            pipeline=self.name, started_at=started_at,
+                            finished_at=datetime.now(timezone.utc).replace(tzinfo=None))
             log.info("Pipeline %s finished: %s", self.name, result.summary(),
                      extra={"pipeline": self.name, "ok": result.ok})
         return result

@@ -77,3 +77,6 @@ can be traced back to the run that brought it in.
 
 All steps share one DuckDB connection to `--db`. Don't run two pipelines against the
 same file at the same time.
+
+Every run is recorded with its step durations; see [run-history.md](run-history.md)
+(`lakehouse runs`, `--trigger`, `--no-record`).

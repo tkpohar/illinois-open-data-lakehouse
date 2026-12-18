@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-18 — Milestone 45: pipeline run history + duration metrics
+- Every `lakehouse run` (and `lakehouse backfill --build`) is recorded in
+  `ops.pipeline_runs` (status, timings, step counts, trigger, parameters) and
+  `ops.pipeline_step_runs` (status, attempts, timings, error per step); re-recording
+  a run id replaces it, and a recording error never changes the run's result
+- `DagRun` now carries the pipeline name and UTC `started_at` / `finished_at`
+- New `lakehouse runs`: recent runs (`--limit`, `--failed`, `--pipeline`), the steps of
+  one run (`--run-id`) and `--stats`: success rate and median / p95 / max durations
+  per run and per step over the last `--last` runs (successful executions only), with
+  steps flagged `SLOW` when the latest duration exceeds `--slow-factor` x the median
+- `lakehouse run --trigger LABEL` (default `cli`) and `--no-record`; the scheduled
+  workflow labels its runs with the GitHub event (`schedule` / `workflow_dispatch`)
+- Docs: `docs/run-history.md`; tests in `tests/test_run_history.py`
+
 ## 2026-12-17 — Milestone 44: backfill command with date ranges
 - New `lakehouse backfill --start YYYY-MM-DD --end YYYY-MM-DD` reloads a date range
   into bronze, one window per query: `--chunk day|week|month` (calendar months by
