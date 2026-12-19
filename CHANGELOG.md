@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-19 — Milestone 46: alerting hooks (failed run / DQ failure)
+- New `lakehouse.alerts`: `pipeline_failed` alerts for failed `lakehouse run`s (failed,
+  blocked and not-run steps with their errors), `dq_failure` alerts when the gold checks
+  or the silver DQ gate fail, and `dq_failure` / `dq_warning` alerts from `lakehouse dq`
+  (with `--baseline`, only new findings alert)
+- Sinks: the log (always), `--alert-file` (JSON lines), `--alert-webhook` /
+  `$LAKEHOUSE_ALERT_WEBHOOK` (JSON or Slack-compatible `{"text": ...}` with
+  `--alert-format` / `$LAKEHOUSE_ALERT_FORMAT`) and `--alert-github` (workflow
+  annotations); `--no-alerts` turns them off
+- A failing sink is logged and recorded but never changes the exit code; webhook URLs
+  are kept out of logs, errors and history; a bad webhook URL fails before the run
+- Sent alerts and their deliveries are stored in `ops.alerts`
+- The scheduled workflow emits annotations on failure and posts to the optional
+  `LAKEHOUSE_ALERT_WEBHOOK` repository secret
+- Docs: `docs/alerting.md`; tests in `tests/test_alerts.py` (fake HTTP session)
+
 ## 2026-12-18 — Milestone 45: pipeline run history + duration metrics
 - Every `lakehouse run` (and `lakehouse backfill --build`) is recorded in
   `ops.pipeline_runs` (status, timings, step counts, trigger, parameters) and

@@ -47,3 +47,10 @@ The workflow deliberately uses `--fixtures`: it needs no network access or
 credentials, and its results are reproducible. To run against the live portals on a
 schedule, drop `--fixtures` and add a `SOCRATA_APP_TOKEN` repository secret as an
 `env:` entry on the run step. The pipeline already retries sources on network errors.
+
+## Alerts
+
+The run step passes `--alert-github`, so a failed run shows annotations on the workflow
+summary, and sends alerts to the `LAKEHOUSE_ALERT_WEBHOOK` repository secret when it is
+set (`LAKEHOUSE_ALERT_FORMAT=slack` as a repository variable for Slack). See
+[alerting.md](alerting.md).

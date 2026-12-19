@@ -57,7 +57,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 43. Scheduled GitHub Actions pipeline on sample data
 - [x] 44. Backfill command with date ranges
 - [x] 45. Pipeline run history + duration metrics
-- [ ] 46. Alerting hooks (failed run / DQ failure)
+- [x] 46. Alerting hooks (failed run / DQ failure)
 - [ ] 47. Dockerfile + docker-compose
 - [ ] 48. Config profiles (dev / prod)
 - [ ] 49. PySpark implementation of a silver transform (scale-out path)

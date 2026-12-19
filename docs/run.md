@@ -80,3 +80,6 @@ same file at the same time.
 
 Every run is recorded with its step durations; see [run-history.md](run-history.md)
 (`lakehouse runs`, `--trigger`, `--no-record`).
+
+Failed runs raise alerts (log, file, webhook, GitHub annotations); see
+[alerting.md](alerting.md).

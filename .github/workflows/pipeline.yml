@@ -36,10 +36,13 @@ jobs:
       - name: Run the pipeline on the sample data
         env:
           FULL_REFRESH: ${{ inputs.full_refresh && '--full-refresh' || '' }}
+          # optional repository secret/variable; without them only annotations are sent
+          LAKEHOUSE_ALERT_WEBHOOK: ${{ secrets.LAKEHOUSE_ALERT_WEBHOOK }}
+          LAKEHOUSE_ALERT_FORMAT: ${{ vars.LAKEHOUSE_ALERT_FORMAT }}
         run: >-
           lakehouse --log-json run --fixtures --db pipeline.duckdb --dq-gate
           --run-id "gh-${{ github.run_id }}-${{ github.run_attempt }}"
-          --trigger "${{ github.event_name }}"
+          --trigger "${{ github.event_name }}" --alert-github
           --json-out run.json --summary "$GITHUB_STEP_SUMMARY" $FULL_REFRESH
       - name: Gold results into the data-quality report
         if: always()

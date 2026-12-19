@@ -24,6 +24,24 @@ log = logging.getLogger("lakehouse.cli")
 
 
 
+def _add_alert_args(parser: argparse.ArgumentParser, warnings: bool = False) -> None:
+    group = parser.add_argument_group(
+        "alerts", "Notify on failure (see docs/alerting.md); the log always gets one")
+    group.add_argument("--alert-webhook", action="append", default=[], metavar="URL",
+                       help="POST alerts here (repeatable; also $LAKEHOUSE_ALERT_WEBHOOK)")
+    group.add_argument("--alert-format", choices=["json", "slack"], default=None,
+                       help="Webhook payload: the alert as JSON (default), or Slack "
+                       "{\"text\": ...} (also $LAKEHOUSE_ALERT_FORMAT)")
+    group.add_argument("--alert-file", action="append", default=[], metavar="PATH",
+                       help="Append alerts as JSON lines to this file (repeatable)")
+    group.add_argument("--alert-github", action="store_true",
+                       help="Emit GitHub Actions ::error / ::warning annotations")
+    group.add_argument("--no-alerts", action="store_true", help="Send no alerts")
+    if warnings:
+        group.add_argument("--alert-warnings", action="store_true",
+                           help="Also alert on warning-severity failures")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The full ``lakehouse`` argument parser (also used to validate commands in the docs)."""
     parser = argparse.ArgumentParser(prog="lakehouse")
@@ -202,6 +220,7 @@ def build_parser() -> argparse.ArgumentParser:
                     help="Expected findings (JSON); exit 1 on new or resolved findings")
     dq.add_argument("--write-baseline", default=None, metavar="PATH",
                     help="Write the current findings as a baseline and exit 0")
+    _add_alert_args(dq, warnings=True)
 
     fix = sub.add_parser("fixtures", help="Load the offline test fixtures (and seeds) into a DB")
     fix.add_argument("--db", default=str(DEFAULT_DB))
@@ -255,6 +274,7 @@ def build_parser() -> argparse.ArgumentParser:
                      help="Label stored with the run history (e.g. schedule, manual)")
     run.add_argument("--no-record", action="store_true",
                      help="Do not store the run in ops.pipeline_runs")
+    _add_alert_args(run)
 
     runs = sub.add_parser("runs", help="Pipeline run history and duration metrics")
     runs.add_argument("--db", default=str(DEFAULT_DB))
@@ -773,6 +793,39 @@ def _print_geo(result: silver_geo.GeoResult, with_areas: bool) -> None:
         print("  (no --areas given: community-area lookup skipped)")
 
 
+def _alert_sinks(args: argparse.Namespace):
+    """The configured alert sinks, or None (and an error logged) if misconfigured."""
+    from lakehouse.alerts import build_sinks
+
+    if args.no_alerts:
+        return []
+    try:
+        return build_sinks(webhooks=args.alert_webhook, webhook_format=args.alert_format,
+                           files=args.alert_file, github=args.alert_github)
+    except ValueError as exc:
+        log.error("Alert configuration: %s", exc)
+        return None
+
+
+def _send_alerts(db: str, alerts, sinks) -> None:
+    import duckdb
+
+    from lakehouse.alerts import dispatch, record_alerts
+
+    if not alerts or not sinks:
+        return
+    sent = dispatch(alerts, sinks)
+    if db == ":memory:":
+        return
+    store = BronzeStore(db)
+    try:
+        record_alerts(store.con, sent)
+    except duckdb.Error:
+        log.exception("Could not record alerts")
+    finally:
+        store.close()
+
+
 def _run(args: argparse.Namespace, sources) -> int:
     import json
     from pathlib import Path
@@ -831,6 +884,9 @@ def _run(args: argparse.Namespace, sources) -> int:
                 after = f"  (after {', '.join(deps)})" if deps else ""
                 print(f"{i}. {name}: {dag.steps[name].description}{after}")
         return 0
+    sinks = _alert_sinks(args)
+    if sinks is None:
+        return 1
     try:
         result = run_pipeline(args.db, opts, select=args.select,
                               with_upstream=args.with_upstream, fail_fast=args.fail_fast,
@@ -839,6 +895,9 @@ def _run(args: argparse.Namespace, sources) -> int:
     except DagError as exc:
         log.error("%s", exc)
         return 1
+    from lakehouse.alerts import from_pipeline_run
+
+    _send_alerts(args.db, from_pipeline_run(result), sinks)
     payload = json.dumps({"run_id": result.run_id, "ok": result.ok,
                           "duration_s": result.duration_s,
                           "steps": [s.to_dict() for s in result.steps]}, indent=2)
@@ -1206,8 +1265,12 @@ def _freshness(args: argparse.Namespace, sources) -> int:
 def _dq(args: argparse.Namespace) -> int:
     import json
 
+    from lakehouse.alerts import from_suites as dq_alerts
     from lakehouse.quality.suites import run_all
 
+    sinks = _alert_sinks(args)
+    if sinks is None:
+        return 1
     store = BronzeStore(args.db)
     try:
         tables = args.tables or None
@@ -1225,6 +1288,8 @@ def _dq(args: argparse.Namespace) -> int:
         return 1
     finally:
         store.close()
+    if not (args.write_baseline or args.baseline):
+        _send_alerts(args.db, dq_alerts(suites, warnings=args.alert_warnings), sinks)
     if args.json:
         print(json.dumps([
             {"table": s.table, "skipped": s.skipped, "passed": s.passed,
@@ -1266,6 +1331,15 @@ def _dq(args: argparse.Namespace) -> int:
             print(f"RESOLVED {table}: {check} ({was} -> {now}); update the baseline")
         print("baseline: matches" if diff.clean else
               f"baseline: {len(diff.new)} new, {len(diff.resolved)} resolved")
+        if diff.new:
+            from lakehouse.alerts import Alert
+
+            lines = [f"{t}: {c} ({was} -> {now})" for t, c, was, now in diff.new]
+            _send_alerts(args.db, [Alert(
+                "dq_failure", "error",
+                f"{len(diff.new)} new data-quality finding(s) vs the baseline",
+                "\n".join(f"- {line}" for line in lines), source="dq",
+                details={"baseline": args.baseline, "new": lines})], sinks)
         return 0 if diff.clean else 1
     errors = any(s.errors for s in suites)
     warnings = any(s.warnings for s in suites)
