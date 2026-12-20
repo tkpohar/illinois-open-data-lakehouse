@@ -54,3 +54,24 @@ jobs:
         with:
           name: dq-report
           path: dq-report.html
+
+  docker:
+    # Builds the image and runs the offline pipeline and the compose demo in it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose file is valid
+        run: docker compose config --quiet
+      - name: Build the image
+        run: docker build -t illinois-open-data-lakehouse:latest .
+      - name: Offline pipeline in the container
+        run: docker run --rm illinois-open-data-lakehouse:latest run --fixtures
+      - name: Compose demo (pipeline, gold checks, HTML report)
+        run: docker compose up --no-build --abort-on-container-failure
+      - name: Report is in the data volume
+        run: >-
+          docker compose cp report-html:/app/data/dq-report.html dq-report.html
+          && test -s dq-report.html
+      - name: Clean up
+        if: always()
+        run: docker compose down -v

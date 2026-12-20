@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-20 — Milestone 47: Dockerfile + docker-compose
+- `Dockerfile`: `python:3.12-slim`, the CLI as entrypoint (default `run --fixtures`),
+  editable install from `/app` with `config/`, `seeds/` and `tests/fixtures/` copied
+  alongside, non-root `lakehouse` user, `/app/data` volume; `.dockerignore` keeps the
+  context to what the image needs
+- `docker-compose.yml`: `docker compose up` runs the offline demo, records the gold
+  checks and writes the HTML report into the `lakehouse-data` volume; `pipeline`
+  (profile `live`) runs against the Socrata APIs; `lakehouse` (profile `cli`) runs any
+  command; `SOCRATA_APP_TOKEN` and the alert variables pass through from the environment
+- New CI job `docker`: validates the compose file, builds the image, runs the offline
+  pipeline and the compose demo in it and checks the report
+- Docs: `docs/docker.md`, README; static tests in `tests/test_docker.py`
+
 ## 2026-12-19 — Milestone 46: alerting hooks (failed run / DQ failure)
 - New `lakehouse.alerts`: `pipeline_failed` alerts for failed `lakehouse run`s (failed,
   blocked and not-run steps with their errors), `dq_failure` alerts when the gold checks

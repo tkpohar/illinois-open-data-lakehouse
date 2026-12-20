@@ -14,6 +14,8 @@ CI (`.github/workflows/ci.yml`) runs `ruff check .`, the suite with coverage, an
 **coverage gate: the silver package must stay at ≥ 95 % line coverage** (it is at 100 %).
 A second job, `data-quality`, rebuilds the lakehouse from the fixtures and compares
 data quality with a committed baseline ([CI data quality](ci-data-quality.md)).
+A third job, `docker`, builds the image and runs the offline pipeline and the compose
+demo in it ([Docker](docker.md)).
 
 ## Silver transform contracts
 

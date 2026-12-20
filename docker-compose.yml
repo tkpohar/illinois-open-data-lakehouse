@@ -1,0 +1,51 @@
+# Lakehouse services; see docs/docker.md.
+#
+#   docker compose up                       offline demo on the sample data + HTML report
+#   docker compose --profile live up pipeline   the pipeline against the live portals
+#   docker compose run --rm lakehouse status    any CLI command (profile "cli")
+
+x-lakehouse: &lakehouse
+  build: .
+  image: illinois-open-data-lakehouse:latest
+  volumes:
+    - lakehouse-data:/app/data
+  environment:
+    SOCRATA_APP_TOKEN: ${SOCRATA_APP_TOKEN:-}
+    LAKEHOUSE_ALERT_WEBHOOK: ${LAKEHOUSE_ALERT_WEBHOOK:-}
+    LAKEHOUSE_ALERT_FORMAT: ${LAKEHOUSE_ALERT_FORMAT:-}
+
+services:
+  # Whole pipeline offline from tests/fixtures into data/demo.duckdb.
+  demo:
+    <<: *lakehouse
+    command: ["run", "--fixtures", "--db", "data/demo.duckdb", "--trigger", "compose"]
+
+  # Gold checks recorded and the HTML data-quality report, after the demo succeeded.
+  report:
+    <<: *lakehouse
+    command: ["dq", "--gold", "--db", "data/demo.duckdb", "--record"]
+    depends_on:
+      demo:
+        condition: service_completed_successfully
+
+  report-html:
+    <<: *lakehouse
+    command: ["checks", "report", "--db", "data/demo.duckdb", "--out", "data/dq-report.html"]
+    depends_on:
+      report:
+        condition: service_completed_successfully
+
+  # Incremental pipeline against the Socrata APIs into data/lakehouse.duckdb.
+  pipeline:
+    <<: *lakehouse
+    profiles: ["live"]
+    command: ["run", "--dq-gate", "--trigger", "compose"]
+
+  # Ad-hoc CLI: docker compose run --rm lakehouse <command> [options]
+  lakehouse:
+    <<: *lakehouse
+    profiles: ["cli"]
+    command: ["--help"]
+
+volumes:
+  lakehouse-data:

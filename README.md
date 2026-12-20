@@ -135,6 +135,16 @@ Changes to reference data are kept as SCD Type 2 history (see [docs/scd2.md](doc
 Set `SOCRATA_APP_TOKEN` (free from the data portal) for higher API rate limits. HTTP 429 /
 `Retry-After` responses are waited out automatically (see [docs/rate-limits.md](docs/rate-limits.md)).
 
+### Docker
+
+```bash
+docker compose up                                  # offline demo: pipeline, gold checks, HTML report
+docker compose --profile live up pipeline          # the pipeline against the live APIs
+docker compose run --rm lakehouse status           # any CLI command
+```
+
+See [docs/docker.md](docs/docker.md).
+
 ## Project layout
 
 ```
@@ -175,6 +185,7 @@ src/lakehouse/
 seeds/                    reference-data CSVs
 tests/                    unit tests (offline, fixture-based)
 docs/                     design notes and guides
+Dockerfile, docker-compose.yml  container image and services (docs/docker.md)
 ```
 
 ## License
