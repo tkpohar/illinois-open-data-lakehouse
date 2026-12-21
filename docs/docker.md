@@ -44,7 +44,7 @@ run those from a checkout.
 | `demo` | default | `run --fixtures --trigger compose` | `data/demo.duckdb` |
 | `report` | default | `dq --gold --record` after `demo` succeeded | `data/demo.duckdb` |
 | `report-html` | default | `checks report --out data/dq-report.html` after `report` | `data/demo.duckdb` |
-| `pipeline` | `live` | `run --dq-gate --trigger compose` against the Socrata APIs | `data/lakehouse.duckdb` |
+| `pipeline` | `live` | `--profile prod run --trigger compose` against the Socrata APIs ([profiles](profiles.md)) | `data/lakehouse.duckdb` |
 | `lakehouse` | `cli` | any command: `docker compose run --rm lakehouse <command>` | as given |
 
 All services use the same image and the named volume `lakehouse-data` mounted at

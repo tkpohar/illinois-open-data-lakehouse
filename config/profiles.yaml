@@ -1,0 +1,55 @@
+# Config profiles: named sets of CLI defaults. Select one with
+#   lakehouse --profile prod run      or      LAKEHOUSE_PROFILE=prod lakehouse run
+# Options given on the command line always win. Keys are option names with
+# underscores (max_records for --max-records). See docs/profiles.md.
+#
+# Never put secrets here (webhook URLs, app tokens): they come from the environment
+# (LAKEHOUSE_ALERT_WEBHOOK, SOCRATA_APP_TOKEN).
+profiles:
+  dev:
+    description: Local development; offline sample data in data/dev.duckdb, small caps
+    log_level: INFO
+    defaults:
+      db: data/dev.duckdb
+    commands:
+      run:
+        fixtures: true
+        ingest_retries: 1
+        retry_delay: 5
+        trigger: dev
+      backfill:
+        fixtures: true
+        max_records: 1000
+      ingest:
+        max_records: 1000
+
+  prod:
+    description: Scheduled runs against the live portals; JSON logs, DQ gate, alerts
+    log_json: true
+    defaults:
+      db: data/lakehouse.duckdb
+    commands:
+      run:
+        dq_gate: true
+        max_records: 50000
+        ingest_retries: 3
+        retry_delay: 60
+        trigger: prod
+      backfill:
+        max_records: 50000
+        chunk: month
+      ingest:
+        max_records: 50000
+      dq:
+        fail_on: error
+
+  ci:
+    description: Continuous integration; dev on the sample data plus the DQ gate and GitHub annotations
+    extends: dev
+    defaults:
+      db: ci.duckdb
+    commands:
+      run:
+        dq_gate: true
+        alert_github: true
+        trigger: ci

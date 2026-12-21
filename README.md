@@ -41,6 +41,7 @@ and `lakehouse run` runs the whole pipeline through it (see [docs/run.md](docs/r
 daily on GitHub Actions on the sample data (see [docs/scheduled-pipeline.md](docs/scheduled-pipeline.md)).
 Each run is recorded with per-step durations, shown by `lakehouse runs` (see [docs/run-history.md](docs/run-history.md)).
 Failed runs and data-quality failures raise alerts to the log, a file, a webhook (Slack-compatible) or GitHub annotations (see [docs/alerting.md](docs/alerting.md)).
+Defaults for development and production are kept in config profiles, `lakehouse --profile dev|prod|ci` (see [docs/profiles.md](docs/profiles.md)).
 History is reloaded by date range, window by window, with `lakehouse backfill` (see [docs/backfill.md](docs/backfill.md)).
 The whole gold layer is drawn as a Mermaid ERD, generated from code (see [docs/star-schema.md](docs/star-schema.md)).
 Freshness is checked per source with `lakehouse freshness` (see [docs/freshness.md](docs/freshness.md)).
@@ -73,6 +74,7 @@ pip install -e ".[dev]"
 
 lakehouse run --fixtures --db lh.duckdb            # whole pipeline offline: bronze -> gold + checks
 lakehouse run                                      # whole pipeline from the live APIs
+lakehouse --profile dev run                        # dev profile: offline, data/dev.duckdb
 lakehouse run --alert-webhook "$WEBHOOK" --alert-format slack  # alert on failure
 lakehouse runs --stats                             # run history: per-step duration metrics
 lakehouse backfill --start 2024-01-01 --end 2024-06-30 --sources chicago_crimes  # reload history by month
@@ -178,6 +180,7 @@ src/lakehouse/
   orchestration/dag.py    pipeline DAG: dependencies, retries, run results
   orchestration/pipeline.py  the standard pipeline behind `lakehouse run`
   orchestration/history.py   run history and duration metrics (`lakehouse runs`)
+  profiles.py             config profiles (dev / prod / ci) from config/profiles.yaml
   alerts.py               alerting hooks: failed runs and DQ failures -> log, file, webhook, GitHub
   orchestration/backfill.py  date-range backfills behind `lakehouse backfill`
   gold/build.py           build the gold layer in dependency order

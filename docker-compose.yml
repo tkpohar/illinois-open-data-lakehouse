@@ -35,11 +35,12 @@ services:
       report:
         condition: service_completed_successfully
 
-  # Incremental pipeline against the Socrata APIs into data/lakehouse.duckdb.
+  # Incremental pipeline against the Socrata APIs into data/lakehouse.duckdb, with the
+  # prod config profile (DQ gate, JSON logs, larger caps; config/profiles.yaml).
   pipeline:
     <<: *lakehouse
     profiles: ["live"]
-    command: ["run", "--dq-gate", "--trigger", "compose"]
+    command: ["--profile", "prod", "run", "--trigger", "compose"]
 
   # Ad-hoc CLI: docker compose run --rm lakehouse <command> [options]
   lakehouse:

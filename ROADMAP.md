@@ -59,7 +59,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 45. Pipeline run history + duration metrics
 - [x] 46. Alerting hooks (failed run / DQ failure)
 - [x] 47. Dockerfile + docker-compose
-- [ ] 48. Config profiles (dev / prod)
+- [x] 48. Config profiles (dev / prod)
 - [ ] 49. PySpark implementation of a silver transform (scale-out path)
 - [ ] 50. Docs: runbook
 

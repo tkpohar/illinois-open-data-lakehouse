@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-21 — Milestone 48: config profiles (dev / prod)
+- New `config/profiles.yaml` with `dev` (offline fixtures, `data/dev.duckdb`, small
+  caps, quick retries), `prod` (live APIs, DQ gate, JSON logs, larger caps, standard
+  retries) and `ci` (extends `dev`, plus the DQ gate and GitHub annotations)
+- Select with `lakehouse --profile NAME` or `LAKEHOUSE_PROFILE`; a profile sets global
+  logging, the sources file, option defaults for every command (`defaults`) and per
+  command (`commands`), with `extends` inheritance; options on the command line always
+  win, and without a profile nothing changes
+- Profiles are validated against the real parser before anything runs (unknown
+  commands/options, choices, types, cycles); secrets such as `alert_webhook` are
+  refused in the file
+- New `lakehouse profiles [NAME] [--json]` lists profiles or shows the effective
+  defaults per command; `LAKEHOUSE_PROFILES` points at another file
+- The compose `pipeline` service now runs `lakehouse --profile prod run`
+- Docs: `docs/profiles.md`; tests in `tests/test_profiles.py`
+
 ## 2026-12-20 — Milestone 47: Dockerfile + docker-compose
 - `Dockerfile`: `python:3.12-slim`, the CLI as entrypoint (default `run --fixtures`),
   editable install from `/app` with `config/`, `seeds/` and `tests/fixtures/` copied

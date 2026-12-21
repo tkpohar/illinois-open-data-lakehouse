@@ -49,6 +49,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--log-json", action="store_true", help="Emit logs as JSON lines (one object per line)"
     )
     parser.add_argument("--log-level", default="INFO", help="Logging level (default: INFO)")
+    parser.add_argument(
+        "--profile", default=None,
+        help="Config profile from config/profiles.yaml (also $LAKEHOUSE_PROFILE)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("sources", help="List configured sources")
@@ -324,6 +327,10 @@ def build_parser() -> argparse.ArgumentParser:
     bf.add_argument("--json", action="store_true", help="Print the result as JSON")
     bf.add_argument("--backfill-id", default=None, help="Override the generated ID")
 
+    prof = sub.add_parser("profiles", help="List config profiles or show one, resolved")
+    prof.add_argument("name", nargs="?", help="Profile to show (default: list them)")
+    prof.add_argument("--json", action="store_true", help="Print as JSON")
+
     gold = sub.add_parser("gold", help="Build gold-layer tables")
     gold.add_argument(
         "what",
@@ -344,10 +351,29 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from lakehouse import profiles
+
     parser = build_parser()
+    profile, profile_error = None, None
+    name = profiles.selected(argv)
+    if name:
+        try:
+            profile = profiles.resolve(name)
+            profiles.apply(profile, parser)
+        except profiles.ProfileError as exc:
+            profile, profile_error = None, exc
     args = parser.parse_args(argv)
     configure_logging(level=args.log_level.upper(), json_output=args.log_json)
-    sources = load_sources()
+    if profile_error is not None:
+        log.error("%s", profile_error)
+        return 1
+    if profile is not None:
+        log.info("Using profile %s (%s)", profile.name, profile.path,
+                 extra={"profile": profile.name})
+    if args.command == "profiles":
+        return _profiles(args, parser)
+    sources = load_sources(profile.sources_path()) if profile and profile.sources_file \
+        else load_sources()
 
     if args.command == "sources":
         for name, src in sources.items():
@@ -920,6 +946,42 @@ def _run(args: argparse.Namespace, sources) -> int:
         print(f"{result.summary()} in {result.duration_s:.2f}s"
               + ("" if result.ok else " (FAILED)"))
     return 0 if result.ok else 1
+
+
+def _profiles(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    import json
+
+    from lakehouse import profiles
+
+    try:
+        if not args.name:
+            names = profiles.load_profiles()
+            if args.json:
+                print(json.dumps({n: s.get("description", "") for n, s in names.items()},
+                                 indent=2))
+                return 0
+            for n, spec in names.items():
+                parent = f" (extends {spec['extends']})" if spec.get("extends") else ""
+                print(f"{n:<10} {spec.get('description', '')}{parent}")
+            return 0
+        profile = profiles.resolve(args.name)
+        effective = profiles.command_defaults(profile, build_parser())
+    except profiles.ProfileError as exc:
+        log.error("%s", exc)
+        return 1
+    if args.json:
+        print(json.dumps({**profile.to_dict(), "effective": effective}, indent=2))
+        return 0
+    print(f"profile {profile.name}: {profile.description}")
+    if len(profile.chain) > 1:
+        print(f"  extends: {' -> '.join(profile.chain[1:])}")
+    for key in ("log_level", "log_json", "sources_file"):
+        if getattr(profile, key) is not None:
+            print(f"  {key}: {getattr(profile, key)}")
+    for cmd in sorted(effective):
+        opts = ", ".join(f"{k}={v}" for k, v in sorted(effective[cmd].items()))
+        print(f"  {cmd}: {opts}")
+    return 0
 
 
 def _fmt_s(value) -> str:
