@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-22 — Milestone 49: PySpark implementation of a silver transform (scale-out path)
+- New optional `lakehouse.spark` package (`pip install -e ".[spark]"`, PySpark 4, Java
+  17+): `silver.crimes` built on Spark from the bronze Parquet export, from the same
+  declarative column spec as the DuckDB build (`lakehouse.spark.typing` translates
+  every column kind)
+- Same semantics as DuckDB: latest version per key in bronze's order, `try_cast`
+  everywhere, BIGINT range check and `1_000` digit separators like DuckDB, naive
+  `timestamp_ntz` timestamps, identical column order and cast-failure counts
+- New `lakehouse spark crimes --export DIR [--out DIR] [--compare-db DB]`: writes
+  Parquet and, with `--compare-db`, checks it row by row against DuckDB's typing of the
+  same bronze (exit 1 on any difference)
+- New CI job `spark` (Java 21): the Spark tests with `LAKEHOUSE_REQUIRE_SPARK=1` (no
+  silent skips) and the CLI parity check on the fixtures
+- Docs: `docs/spark.md`; tests in `tests/test_spark_silver.py` (parity on fixtures and
+  hostile values, kinds, latest-version rules) and `tests/test_spark_compare.py`
+
 ## 2026-12-21 — Milestone 48: config profiles (dev / prod)
 - New `config/profiles.yaml` with `dev` (offline fixtures, `data/dev.duckdb`, small
   caps, quick retries), `prod` (live APIs, DQ gate, JSON logs, larger caps, standard

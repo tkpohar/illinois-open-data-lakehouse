@@ -16,6 +16,9 @@ A second job, `data-quality`, rebuilds the lakehouse from the fixtures and compa
 data quality with a committed baseline ([CI data quality](ci-data-quality.md)).
 A third job, `docker`, builds the image and runs the offline pipeline and the compose
 demo in it ([Docker](docker.md)).
+A fourth job, `spark`, installs PySpark and Java and checks that the PySpark
+`silver.crimes` matches the DuckDB build ([Spark](spark.md)); elsewhere those tests are
+skipped because PySpark is an optional extra.
 
 ## Silver transform contracts
 

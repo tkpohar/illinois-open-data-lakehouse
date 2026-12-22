@@ -327,6 +327,19 @@ def build_parser() -> argparse.ArgumentParser:
     bf.add_argument("--json", action="store_true", help="Print the result as JSON")
     bf.add_argument("--backfill-id", default=None, help="Override the generated ID")
 
+    spk = sub.add_parser(
+        "spark", help="Build a silver table with PySpark from a bronze Parquet export")
+    spk.add_argument("table", choices=["crimes"], help="Silver table to build")
+    spk.add_argument("--export", default=str(DEFAULT_EXPORT_DIR),
+                     help="Directory written by `lakehouse export` (default: %(default)s)")
+    spk.add_argument("--out", default=None,
+                     help="Write the table as Parquet here (default: data/spark/silver/<table>)")
+    spk.add_argument("--compare-db", default=None, metavar="DB",
+                     help="Check the result row by row against DuckDB's typing of this "
+                     "database's bronze")
+    spk.add_argument("--master", default="local[*]", help="Spark master (default: local[*])")
+    spk.add_argument("--json", action="store_true", help="Print the result as JSON")
+
     prof = sub.add_parser("profiles", help="List config profiles or show one, resolved")
     prof.add_argument("name", nargs="?", help="Profile to show (default: list them)")
     prof.add_argument("--json", action="store_true", help="Print as JSON")
@@ -372,6 +385,8 @@ def main(argv: list[str] | None = None) -> int:
                  extra={"profile": profile.name})
     if args.command == "profiles":
         return _profiles(args, parser)
+    if args.command == "spark":
+        return _spark(args)
     sources = load_sources(profile.sources_path()) if profile and profile.sources_file \
         else load_sources()
 
@@ -946,6 +961,53 @@ def _run(args: argparse.Namespace, sources) -> int:
         print(f"{result.summary()} in {result.duration_s:.2f}s"
               + ("" if result.ok else " (FAILED)"))
     return 0 if result.ok else 1
+
+
+def _spark(args: argparse.Namespace) -> int:
+    import json
+    from pathlib import Path
+
+    try:
+        from lakehouse.spark import require_pyspark
+
+        require_pyspark()
+    except ImportError as exc:
+        log.error("%s", exc)
+        return 1
+    from lakehouse.spark import crimes
+    from lakehouse.spark.compare import compare_with_reference
+    from lakehouse.spark.session import get_spark
+
+    out = Path(args.out) if args.out else Path("data") / "spark" / "silver" / args.table
+    spark = get_spark(master=args.master)
+    try:
+        result = crimes.build(spark, args.export, out)
+        comparison = None
+        if args.compare_db:
+            frame = spark.read.parquet(str(out)).orderBy("record_key")
+            comparison = compare_with_reference(frame, args.compare_db, crimes.SOURCE,
+                                                crimes.TABLE, crimes.COLUMNS)
+    except FileNotFoundError as exc:
+        log.error("%s", exc)
+        return 1
+    if args.json:
+        payload = {"table": result.table, "rows": result.rows, "output": str(out),
+                   "cast_failures": result.cast_failures}
+        if comparison is not None:
+            payload["comparison"] = {
+                "identical": comparison.identical, "summary": comparison.summary(),
+                "only_in_duckdb": comparison.only_in_duckdb,
+                "only_in_spark": comparison.only_in_spark,
+                "mismatches": [list(map(str, m)) for m in comparison.mismatches[:50]]}
+        print(json.dumps(payload, indent=2))
+    else:
+        fails = sum(result.cast_failures.values())
+        print(f"{result.table}: {result.rows} rows, {fails} cast failures -> {out}")
+        if comparison is not None:
+            print(comparison.summary())
+            for key, col, duck, spk in comparison.mismatches[:20]:
+                print(f"  {key} {col}: duckdb={duck!r} spark={spk!r}")
+    return 0 if comparison is None or comparison.identical else 1
 
 
 def _profiles(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:

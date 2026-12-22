@@ -60,7 +60,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 46. Alerting hooks (failed run / DQ failure)
 - [x] 47. Dockerfile + docker-compose
 - [x] 48. Config profiles (dev / prod)
-- [ ] 49. PySpark implementation of a silver transform (scale-out path)
+- [x] 49. PySpark implementation of a silver transform (scale-out path)
 - [ ] 50. Docs: runbook
 
 ## Phase 6 — Analytics & insights (Information Systems focus)
