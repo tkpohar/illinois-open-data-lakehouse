@@ -61,7 +61,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 47. Dockerfile + docker-compose
 - [x] 48. Config profiles (dev / prod)
 - [x] 49. PySpark implementation of a silver transform (scale-out path)
-- [ ] 50. Docs: runbook
+- [x] 50. Docs: runbook
 
 ## Phase 6 — Analytics & insights (Information Systems focus)
 - [ ] 51. SQL analysis notebook: crime trends by community area

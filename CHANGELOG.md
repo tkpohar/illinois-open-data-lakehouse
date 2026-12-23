@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-23 — Milestone 50: Docs: runbook
+- New `docs/runbook.md`: operating the pipeline day to day and responding to failures.
+  It has a quick-reference table (symptom → first command → section), the pipeline steps
+  and what each step status means, a daily routine, and procedures for: failed runs and
+  partial re-runs (`--select`, `--with-upstream`), failed ingestion (by error type), rate
+  limits, schema drift by severity, data-quality failures, stale data, missing history
+  (backfill), slow runs, the scheduled workflow, and alerts that do not arrive. It also
+  covers offline reproduction and an escalation checklist
+- Linked from README.md and the data-quality playbook
+- New `tests/test_runbook.py` keeps the runbook in sync with the code: every pipeline
+  step, step status and alert kind is covered, quick-reference commands parse, and
+  in-page links point at real sections (commands in code blocks and links are already
+  checked by the doc tests)
+
 ## 2026-12-22 — Milestone 49: PySpark implementation of a silver transform (scale-out path)
 - New optional `lakehouse.spark` package (`pip install -e ".[spark]"`, PySpark 4, Java
   17+): `silver.crimes` built on Spark from the bronze Parquet export, from the same

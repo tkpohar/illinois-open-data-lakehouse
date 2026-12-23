@@ -2,6 +2,8 @@
 
 How to run, read and respond to the lakehouse's data-quality checks. The reference pages
 explain *how each check works*; this page explains **what to do** when one fires.
+For failures outside data quality (ingestion, schema drift, the scheduled workflow), see
+the [runbook](runbook.md).
 
 | Check family | Reference |
 |---|---|

@@ -32,6 +32,7 @@ Silver codes are checked against reference data (see [docs/referential-integrity
 CI rebuilds the lakehouse from fixtures and checks data quality against a baseline
 (see [docs/ci-data-quality.md](docs/ci-data-quality.md)).
 What to do when a check fires is in the [data-quality playbook](docs/dq-playbook.md).
+Operating the pipeline day to day, and what to do when a run, a source or an alert fails, is in the [runbook](docs/runbook.md).
 The gold star schema has date and time dimensions (see [docs/gold-dates.md](docs/gold-dates.md)), location dimensions (see [docs/gold-locations.md](docs/gold-locations.md))
 and a crime-type dimension (see [docs/gold-crime-types.md](docs/gold-crime-types.md)), with crime, 311
 request and taxi trip fact tables (see [docs/gold-facts.md](docs/gold-facts.md)) and
