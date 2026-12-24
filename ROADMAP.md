@@ -64,7 +64,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 50. Docs: runbook
 
 ## Phase 6 — Analytics & insights (Information Systems focus)
-- [ ] 51. SQL analysis notebook: crime trends by community area
+- [x] 51. SQL analysis notebook: crime trends by community area
 - [ ] 52. 311 response-time analysis by department
 - [ ] 53. Taxi demand patterns by hour/day
 - [ ] 54. Correlation: 311 requests vs crime by area

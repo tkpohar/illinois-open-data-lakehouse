@@ -327,6 +327,29 @@ def build_parser() -> argparse.ArgumentParser:
     bf.add_argument("--json", action="store_true", help="Print the result as JSON")
     bf.add_argument("--backfill-id", default=None, help="Override the generated ID")
 
+    from lakehouse.analysis import NOTEBOOKS
+
+    ana = sub.add_parser("analysis", help="Run a SQL analysis notebook over gold, or "
+                         "export it as a Jupyter notebook")
+    ana.add_argument("notebook", choices=sorted(NOTEBOOKS), help="Notebook to run")
+    ana.add_argument("--db", default=str(DEFAULT_DB))
+    ana.add_argument("--out", default=None,
+                     help="Write the Markdown report here instead of printing it")
+    ana.add_argument("--json", action="store_true", help="Print the results as JSON")
+    ana.add_argument("--no-sql", action="store_true", help="Leave the SQL out of the report")
+    ana.add_argument("--max-rows", type=int, default=50, help="Rows shown per table")
+    ana.add_argument("--ipynb", default=None, metavar="PATH",
+                     help="Write the notebook as .ipynb (no database needed) and exit")
+    ana.add_argument("--check", action="store_true",
+                     help="With --ipynb: exit 1 if the file is stale instead of writing")
+    seen: set[str] = set()
+    for nb in NOTEBOOKS.values():
+        for prm in nb.params:
+            if prm.name not in seen:
+                seen.add(prm.name)
+                ana.add_argument("--" + prm.name.replace("_", "-"), type=int, default=None,
+                                 dest=prm.name, help=f"{prm.help} (default: {prm.default})")
+
     spk = sub.add_parser(
         "spark", help="Build a silver table with PySpark from a bronze Parquet export")
     spk.add_argument("table", choices=["crimes"], help="Silver table to build")
@@ -387,6 +410,8 @@ def main(argv: list[str] | None = None) -> int:
         return _profiles(args, parser)
     if args.command == "spark":
         return _spark(args)
+    if args.command == "analysis":
+        return _analysis(args)
     sources = load_sources(profile.sources_path()) if profile and profile.sources_file \
         else load_sources()
 
@@ -961,6 +986,63 @@ def _run(args: argparse.Namespace, sources) -> int:
         print(f"{result.summary()} in {result.duration_s:.2f}s"
               + ("" if result.ok else " (FAILED)"))
     return 0 if result.ok else 1
+
+
+def _analysis(args: argparse.Namespace) -> int:
+    import json
+    from pathlib import Path
+
+    import duckdb
+
+    from lakehouse.analysis import NOTEBOOKS
+    from lakehouse.analysis import notebook as nbk
+
+    nb = NOTEBOOKS[args.notebook]
+    if args.ipynb:
+        path = Path(args.ipynb)
+        content = nbk.to_ipynb(nb)
+        if args.check:
+            if not path.exists() or path.read_text() != content:
+                print(f"{path} is stale; run `lakehouse analysis {nb.name} --ipynb {path}`")
+                return 1
+            print(f"{path} is up to date")
+            return 0
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+        print(f"wrote {path}")
+        return 0
+    if args.check:
+        log.error("--check needs --ipynb")
+        return 2
+    try:
+        params = nb.resolve(nbk.params_from_args(nb, vars(args)))
+    except ValueError as exc:
+        log.error("%s", exc)
+        return 2
+    if not Path(args.db).exists():
+        log.error("No database at %s; run `lakehouse run` first", args.db)
+        return 1
+    con = duckdb.connect(args.db, read_only=True)
+    try:
+        run = nbk.execute(nb, con, params)
+    except nbk.MissingTableError as exc:
+        log.error("%s", exc)
+        return 1
+    finally:
+        con.close()
+    if args.json:
+        payload = {"notebook": nb.name, "params": run.params,
+                   "results": {k: r.as_dicts() for k, r in run.results.items()}}
+        print(json.dumps(payload, indent=2, default=str))
+        return 0
+    report = nbk.to_markdown(run, show_sql=not args.no_sql, max_rows=args.max_rows)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(report)
+        print(f"wrote {args.out}")
+    else:
+        print(report, end="")
+    return 0
 
 
 def _spark(args: argparse.Namespace) -> int:

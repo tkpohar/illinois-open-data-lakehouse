@@ -50,6 +50,9 @@ jobs:
       - name: HTML data-quality report
         if: always()
         run: lakehouse checks report --db pipeline.duckdb --out dq-report.html
+      - name: Crime-trends analysis
+        if: always()
+        run: lakehouse analysis crime-trends --db pipeline.duckdb --min-crimes 0 --out crime-trends.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -57,6 +60,7 @@ jobs:
           path: |
             run.json
             dq-report.html
+            crime-trends.md
             pipeline.duckdb
           retention-days: 14
           if-no-files-found: warn

@@ -1,0 +1,10 @@
+"""SQL analysis notebooks over the gold layer.
+
+A notebook is a list of Markdown and SQL cells (:mod:`lakehouse.analysis.notebook`).
+The same definition is executed by ``lakehouse analysis`` into a Markdown report and
+exported as a Jupyter notebook (``notebooks/*.ipynb``) for interactive use.
+"""
+
+from lakehouse.analysis import crime_trends
+
+NOTEBOOKS = {crime_trends.NAME: crime_trends.NOTEBOOK}

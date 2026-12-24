@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-24 — Milestone 51: SQL analysis notebook: crime trends by community area
+- New `lakehouse.analysis` package: a small SQL-notebook framework (Markdown and SQL
+  cells, validated integer parameters, required tables). One definition gives a
+  Markdown report, JSON results and a Jupyter notebook (nbformat 4.5)
+- Crime-trends notebook over `gold.agg_daily_crime_by_community_area`:
+  - coverage;
+  - citywide months, with zeros filled in and changes only between complete months;
+  - busiest areas in a trailing window, with recomputed shares and rates;
+  - rising and falling areas, last window against the previous one, called a change
+    only when `|z| >= 2` under a Poisson model, with a coverage flag;
+  - per-area monthly least-squares trend with slope % of the mean and `r2`
+- New `lakehouse analysis crime-trends [--db] [--out] [--json] [--no-sql] [--window-days]
+  [--min-crimes] [--top] [--min-months] [--ipynb PATH [--check]]`
+- Generated `notebooks/crime_trends_by_community_area.ipynb`; CI checks it is up to date
+- The scheduled pipeline adds `crime-trends.md` to its artifact
+- Docs: `docs/analysis-crime-trends.md`, `notebooks/README.md`; tests in
+  `tests/test_analysis_crime_trends.py`: every cell against a pure-Python reference on
+  synthetic data with known trends, and the exported notebook's code run to give the
+  same rows
+
 ## 2026-12-23 — Milestone 50: Docs: runbook
 - New `docs/runbook.md`: operating the pipeline day to day and responding to failures.
   It has a quick-reference table (symptom → first command → section), the pipeline steps

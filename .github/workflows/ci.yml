@@ -22,6 +22,8 @@ jobs:
         run: lakehouse docs dictionary --check
       - name: Star-schema ERD is up to date
         run: lakehouse docs erd --check
+      - name: Analysis notebooks are up to date
+        run: lakehouse analysis crime-trends --ipynb notebooks/crime_trends_by_community_area.ipynb --check
       - run: pytest -q --cov=lakehouse --cov-report=term
       - name: Silver coverage gate (>= 95%)
         run: coverage report --include="src/lakehouse/silver/*" --fail-under=95

@@ -35,6 +35,9 @@ the repository (`permissions: contents: read`).
 - **Artifact `pipeline-run`** (kept 14 days), uploaded even when the run fails:
   - `run.json`: every step's status, attempts, timings and errors (`--json-out`);
   - `dq-report.html`: the [data-quality report](dq-report.md), including the gold checks;
+  - `crime-trends.md`: the [crime-trends analysis](analysis-crime-trends.md). It is
+    missing when the pipeline failed before gold was built; that step then fails too,
+    saying gold is missing;
   - `pipeline.duckdb`: the lakehouse itself, to inspect a failure locally
     (`duckdb pipeline.duckdb`).
 
