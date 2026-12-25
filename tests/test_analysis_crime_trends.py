@@ -326,4 +326,4 @@ def test_cli_ipynb_write_and_check(tmp_path, capsys):
     assert cli.main(["analysis", "crime-trends", "--ipynb", str(path)]) == 0
     assert cli.main(["analysis", "crime-trends", "--ipynb", str(path), "--check"]) == 0
     assert "up to date" in capsys.readouterr().out
-    assert set(NOTEBOOKS) == {"crime-trends"}
+    assert "crime-trends" in NOTEBOOKS

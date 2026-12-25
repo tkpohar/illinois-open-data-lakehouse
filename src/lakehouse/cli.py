@@ -1014,6 +1014,13 @@ def _analysis(args: argparse.Namespace) -> int:
     if args.check:
         log.error("--check needs --ipynb")
         return 2
+    own = {prm.name for prm in nb.params}
+    foreign = sorted(prm.name for other in NOTEBOOKS.values() for prm in other.params
+                     if prm.name not in own and getattr(args, prm.name, None) is not None)
+    if foreign:
+        log.error("%s does not take %s", nb.name,
+                  ", ".join("--" + n.replace("_", "-") for n in dict.fromkeys(foreign)))
+        return 2
     try:
         params = nb.resolve(nbk.params_from_args(nb, vars(args)))
     except ValueError as exc:

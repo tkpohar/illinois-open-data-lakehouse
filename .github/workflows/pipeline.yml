@@ -53,6 +53,9 @@ jobs:
       - name: Crime-trends analysis
         if: always()
         run: lakehouse analysis crime-trends --db pipeline.duckdb --min-crimes 0 --out crime-trends.md
+      - name: 311 response-time analysis
+        if: always()
+        run: lakehouse analysis 311-response --db pipeline.duckdb --min-requests 0 --out 311-response.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -61,6 +64,7 @@ jobs:
             run.json
             dq-report.html
             crime-trends.md
+            311-response.md
             pipeline.duckdb
           retention-days: 14
           if-no-files-found: warn

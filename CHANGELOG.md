@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-25 — Milestone 52: 311 response-time analysis by department
+- New analysis notebook `311-response` (`lakehouse.analysis.service_response`) over
+  `gold.fact_service_requests`:
+  - coverage;
+  - per-department completion times (median, p90, mean);
+  - the open backlog by age;
+  - month-by-month figures;
+  - the slowest request types
+- Open requests count against the target: `sla_pct` uses only requests old enough to
+  be judged and counts those still open as missed. `naive_sla_pct` (completed only) is
+  shown beside it. Duplicates and cancellations are left out of response measures
+- `lakehouse analysis 311-response [--sla-hours] [--min-requests] [--top]`; options of
+  another notebook are now rejected
+- Generated `notebooks/311_response_by_department.ipynb` (checked in CI); the scheduled
+  pipeline adds `311-response.md` to its artifact
+- Docs: `docs/analysis-311-response.md`; tests in `tests/test_analysis_311_response.py`
+  against a pure-Python reference on synthetic requests
+
 ## 2026-12-24 — Milestone 51: SQL analysis notebook: crime trends by community area
 - New `lakehouse.analysis` package: a small SQL-notebook framework (Markdown and SQL
   cells, validated integer parameters, required tables). One definition gives a

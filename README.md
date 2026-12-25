@@ -33,6 +33,7 @@ CI rebuilds the lakehouse from fixtures and checks data quality against a baseli
 (see [docs/ci-data-quality.md](docs/ci-data-quality.md)).
 What to do when a check fires is in the [data-quality playbook](docs/dq-playbook.md).
 Crime trends by community area are analysed in a SQL notebook, run as a report or opened in Jupyter (see [docs/analysis-crime-trends.md](docs/analysis-crime-trends.md)).
+311 response times by department are analysed with open requests counted against the target, not ignored (see [docs/analysis-311-response.md](docs/analysis-311-response.md)).
 Operating the pipeline day to day, and what to do when a run, a source or an alert fails, is in the [runbook](docs/runbook.md).
 The gold star schema has date and time dimensions (see [docs/gold-dates.md](docs/gold-dates.md)), location dimensions (see [docs/gold-locations.md](docs/gold-locations.md))
 and a crime-type dimension (see [docs/gold-crime-types.md](docs/gold-crime-types.md)), with crime, 311
@@ -79,6 +80,7 @@ lakehouse run --fixtures --db lh.duckdb            # whole pipeline offline: bro
 lakehouse run                                      # whole pipeline from the live APIs
 lakehouse spark crimes --export data/export --compare-db lh.duckdb  # silver.crimes on PySpark
 lakehouse analysis crime-trends --db lh.duckdb --out reports/crime-trends.md  # SQL analysis notebook
+lakehouse analysis 311-response --db lh.duckdb --min-requests 0     # 311 response times
 lakehouse --profile dev run                        # dev profile: offline, data/dev.duckdb
 lakehouse run --alert-webhook "$WEBHOOK" --alert-format slack  # alert on failure
 lakehouse runs --stats                             # run history: per-step duration metrics

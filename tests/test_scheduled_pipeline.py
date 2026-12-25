@@ -66,7 +66,7 @@ def test_triggers_permissions_and_concurrency(wf):
 def test_every_lakehouse_command_parses(wf):
     parser = cli.build_parser()
     commands = lakehouse_commands(wf)
-    assert len(commands) == 5
+    assert len(commands) == 6
     for argv in commands:
         parser.parse_args(argv)  # raises SystemExit on a bad flag
 
@@ -83,7 +83,8 @@ def test_pipeline_step_runs_offline_and_reports(wf):
     assert all(s.get("if") == "always()" for s in later)  # report even on failure
     upload = next(s for s in later if s.get("uses", "").startswith("actions/upload-artifact"))
     assert set(upload["with"]["path"].split()) == {"run.json", "dq-report.html",
-                                                   "crime-trends.md", "pipeline.duckdb"}
+                                                   "crime-trends.md", "311-response.md",
+                                                   "pipeline.duckdb"}
 
 
 def test_workflow_steps_in_process(tmp_path, capsys):
@@ -100,6 +101,10 @@ def test_workflow_steps_in_process(tmp_path, capsys):
     assert cli.main(["analysis", "crime-trends", "--db", str(db), "--min-crimes", "0",
                      "--out", str(trends)]) == 0
     assert trends.read_text().startswith("# Crime trends by community area")
+    response = tmp_path / "311-response.md"
+    assert cli.main(["analysis", "311-response", "--db", str(db), "--min-requests", "0",
+                     "--out", str(response)]) == 0
+    assert response.read_text().startswith("# 311 response times by department")
     capsys.readouterr()
     data = json.loads(out.read_text())
     assert data["run_id"] == "gh-7-1" and data["ok"] is True and len(data["steps"]) == 7
