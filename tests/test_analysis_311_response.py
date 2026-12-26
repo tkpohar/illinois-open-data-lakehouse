@@ -219,4 +219,4 @@ def test_cli_rejects_another_notebooks_options(tmp_path, caplog):
     assert cli.main(["analysis", "311-response", "--db", str(tmp_path / "x.duckdb"),
                      "--min-crimes", "0"]) == 2
     assert "311-response does not take --min-crimes" in caplog.text
-    assert set(NOTEBOOKS) == {"crime-trends", "311-response"}
+    assert {"crime-trends", "311-response"} <= set(NOTEBOOKS)

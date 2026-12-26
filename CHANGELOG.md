@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-26 — Milestone 53: Taxi demand patterns by hour/day
+- New analysis notebook `taxi-demand` (`lakehouse.analysis.taxi_demand`) over
+  `gold.fact_taxi_trips` with the date, time and location dimensions:
+  - coverage;
+  - average trips per weekday, with an index;
+  - hourly curves for working days and for weekends and holidays;
+  - an hour-by-weekday grid;
+  - the peak slots of the week;
+  - clean-trip characteristics per period of the day;
+  - pickup areas by time of day
+- Averages are per calendar day, with days without trips counted, so months with five
+  of a weekday do not inflate it. Observed holidays are grouped with weekends.
+  Speeds and tip rates are recomputed from totals, and tips use card and mobile
+  payments only
+- `lakehouse analysis taxi-demand [--top] [--min-trips]`; generated
+  `notebooks/taxi_demand_by_hour_and_day.ipynb` (checked in CI); the scheduled pipeline
+  adds `taxi-demand.md` to its artifact
+- Docs: `docs/analysis-taxi-demand.md`; tests in `tests/test_analysis_taxi_demand.py`
+  against a pure-Python reference on a synthetic July 2025
+
 ## 2026-12-25 — Milestone 52: 311 response-time analysis by department
 - New analysis notebook `311-response` (`lakehouse.analysis.service_response`) over
   `gold.fact_service_requests`:

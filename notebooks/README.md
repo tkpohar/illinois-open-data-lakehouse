@@ -8,10 +8,12 @@ to date.
 |---|---|---|
 | [crime_trends_by_community_area.ipynb](crime_trends_by_community_area.ipynb) | `lakehouse.analysis.crime_trends` | [analysis-crime-trends.md](../docs/analysis-crime-trends.md) |
 | [311_response_by_department.ipynb](311_response_by_department.ipynb) | `lakehouse.analysis.service_response` | [analysis-311-response.md](../docs/analysis-311-response.md) |
+| [taxi_demand_by_hour_and_day.ipynb](taxi_demand_by_hour_and_day.ipynb) | `lakehouse.analysis.taxi_demand` | [analysis-taxi-demand.md](../docs/analysis-taxi-demand.md) |
 
 Regenerate after a change:
 
 ```bash
 lakehouse analysis crime-trends --ipynb notebooks/crime_trends_by_community_area.ipynb
 lakehouse analysis 311-response --ipynb notebooks/311_response_by_department.ipynb
+lakehouse analysis taxi-demand --ipynb notebooks/taxi_demand_by_hour_and_day.ipynb
 ```

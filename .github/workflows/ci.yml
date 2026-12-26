@@ -26,6 +26,7 @@ jobs:
         run: |
           lakehouse analysis crime-trends --ipynb notebooks/crime_trends_by_community_area.ipynb --check
           lakehouse analysis 311-response --ipynb notebooks/311_response_by_department.ipynb --check
+          lakehouse analysis taxi-demand --ipynb notebooks/taxi_demand_by_hour_and_day.ipynb --check
       - run: pytest -q --cov=lakehouse --cov-report=term
       - name: Silver coverage gate (>= 95%)
         run: coverage report --include="src/lakehouse/silver/*" --fail-under=95
