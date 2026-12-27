@@ -131,7 +131,7 @@ def test_values_from_data_are_escaped(store):
 
 def test_sparkline_marks_low_days(store):
     populate(store)
-    svg = report._sparkline(qr.pass_rate_by_day(store.con, 30))
+    svg = report._sparkline(qr.pass_rate_by_day(store.con, 30, as_of=NOW.date()))
     assert svg.count("<rect") == 3
     assert svg.count('class="bar low"') == 1  # the last day had failures
     assert report._sparkline([]) == '<p class="muted">No trend yet.</p>'

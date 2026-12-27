@@ -59,6 +59,9 @@ jobs:
       - name: Taxi demand analysis
         if: always()
         run: lakehouse analysis taxi-demand --db pipeline.duckdb --min-trips 0 --out taxi-demand.md
+      - name: 311 vs crime analysis
+        if: always()
+        run: lakehouse analysis 311-vs-crime --db pipeline.duckdb --min-areas 3 --out 311-vs-crime.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -69,6 +72,7 @@ jobs:
             crime-trends.md
             311-response.md
             taxi-demand.md
+            311-vs-crime.md
             pipeline.duckdb
           retention-days: 14
           if-no-files-found: warn

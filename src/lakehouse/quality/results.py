@@ -22,7 +22,7 @@ import json
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 import duckdb
@@ -236,8 +236,10 @@ def latest(con: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
     )
 
 
-def pass_rate_by_day(con: duckdb.DuckDBPyConnection, days: int = 30) -> list[dict[str, Any]]:
-    """Share of non-skipped results that passed, per day and check type."""
+def pass_rate_by_day(con: duckdb.DuckDBPyConnection, days: int = 30,
+                     as_of: date | None = None) -> list[dict[str, Any]]:
+    """Share of non-skipped results that passed, per day and check type, over the
+    ``days`` days before ``as_of`` (default: today)."""
     ensure_tables(con)
     return _rows(
         con,
@@ -247,10 +249,10 @@ def pass_rate_by_day(con: duckdb.DuckDBPyConnection, days: int = 30) -> list[dic
                round(count(*) FILTER (WHERE status = 'pass')
                      / nullif(count(*) FILTER (WHERE status <> 'skipped'), 0), 4) AS pass_rate
         FROM quality.results
-        WHERE checked_at >= current_date - CAST(? AS INTEGER)
+        WHERE checked_at >= coalesce(CAST(? AS DATE), current_date) - CAST(? AS INTEGER)
         GROUP BY ALL ORDER BY day DESC, check_type
         """,
-        [days],
+        [as_of, days],
     )
 
 

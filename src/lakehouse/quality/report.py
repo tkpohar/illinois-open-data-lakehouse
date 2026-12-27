@@ -124,7 +124,7 @@ def render(con: duckdb.DuckDBPyConnection, title: str = "Data-quality report",
     latest = qr.latest(con)
     details = _latest_details(con) if latest else {}
     runs = qr.runs(con, 10)
-    trend = qr.pass_rate_by_day(con, trend_days)
+    trend = qr.pass_rate_by_day(con, trend_days, as_of=now.date())
 
     counts = {s: sum(r["status"] == s for r in latest) for s in STATUS_ORDER}
     out = [

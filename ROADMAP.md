@@ -67,7 +67,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 51. SQL analysis notebook: crime trends by community area
 - [x] 52. 311 response-time analysis by department
 - [x] 53. Taxi demand patterns by hour/day
-- [ ] 54. Correlation: 311 requests vs crime by area
+- [x] 54. Correlation: 311 requests vs crime by area
 - [ ] 55. Streamlit (or static HTML) dashboard
 - [ ] 56. KPI definitions document (metric layer)
 - [ ] 57. Semantic metrics module (one definition, many consumers)

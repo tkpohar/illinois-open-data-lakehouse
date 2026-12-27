@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-27 — Milestone 54: Correlation: 311 requests vs crime by area
+- New analysis notebook `311-vs-crime` (`lakehouse.analysis.requests_vs_crime`): crimes
+  from `gold.agg_daily_crime_by_community_area` against non-duplicate 311 requests per
+  community area, over the period both datasets share
+- Across areas: Pearson, Pearson on log counts, and average-rank Spearman with a Fisher
+  95% interval; Spearman for violent and property crime, and per request type
+- Within areas: correlation of a two-way demeaned panel (area and month effects removed)
+  over complete months, so area size and short months do not count as a link
+- `lakehouse analysis 311-vs-crime [--min-areas] [--top] [--min-requests]`; generated
+  `notebooks/311_vs_crime_by_community_area.ipynb` (checked in CI); the scheduled
+  pipeline adds `311-vs-crime.md` to its artifact
+- Docs: `docs/analysis-311-vs-crime.md`; tests in `tests/test_analysis_311_vs_crime.py`
+  against a pure-Python reference on synthetic areas, plus the no-overlap case on the
+  fixtures
+- Fix: `quality.results.pass_rate_by_day` takes an `as_of` date, and the HTML report
+  passes its own `now`. A report rendered for a past date showed only the days within
+  the window before **today**, and `test_sparkline_marks_low_days` started failing once
+  its fixed November dates fell out of that window
+
 ## 2026-12-26 — Milestone 53: Taxi demand patterns by hour/day
 - New analysis notebook `taxi-demand` (`lakehouse.analysis.taxi_demand`) over
   `gold.fact_taxi_trips` with the date, time and location dimensions:

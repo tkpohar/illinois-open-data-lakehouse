@@ -158,6 +158,11 @@ def test_pass_rate_by_day(store):
     assert rates[(today.date(), "expectation")] == (2, 0.5)
     assert rates[(today.date() - timedelta(days=1), "expectation")] == (2, 1.0)
     assert rates[(today.date(), "anomaly")] == (0, None)  # only a skip
+    # a fixed reference date, so stored results can be read back on any later day
+    later = qr.pass_rate_by_day(store.con, days=7, as_of=today.date() + timedelta(days=30))
+    assert later == []
+    pinned = qr.pass_rate_by_day(store.con, days=1, as_of=today.date())
+    assert {r["day"] for r in pinned} == {today.date(), today.date() - timedelta(days=1)}
 
 
 def test_queries_on_empty_db():

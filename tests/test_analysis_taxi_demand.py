@@ -218,4 +218,4 @@ def test_cli_on_the_fixture_pipeline(tmp_path, capsys):
     assert res["coverage"][0]["trips"] == 4 and res["coverage"][0]["days"] == 2
     assert {r["area"] for r in res["pickup_areas"]} == {"Near North Side", "O'Hare"}
     assert len(res["hours"]) == 24
-    assert set(NOTEBOOKS) == {"crime-trends", "311-response", "taxi-demand"}
+    assert {"crime-trends", "311-response", "taxi-demand"} <= set(NOTEBOOKS)
