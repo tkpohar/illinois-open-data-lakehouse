@@ -65,12 +65,22 @@ def _avg_rank(col: str, partition: str = "") -> str:
             f"             + (count(*) OVER (PARTITION BY {by}) - 1) / 2.0")
 
 
-# An approximate 95% interval for a correlation r from n pairs (Fisher z): computed as
-# columns z and half_width, NULL when n <= 3 or |r| = 1.
+# An approximate 95% interval for a correlation r from n pairs (Fisher z), as the
+# columns ci_low and ci_high. A perfect correlation (|r| within 1e-9 of 1, which is how it
+# comes out of floating point, on either side of 1) has the interval [r, r]; with n <= 3
+# there is none.
 def _fisher(r: str, n: str) -> str:
-    return (f"CASE WHEN {n} > 3 AND abs({r}) < 1\n"
-            f"                THEN 0.5 * ln((1 + {r}) / (1 - {r})) END AS z,\n"
-            f"           1.96 / sqrt(greatest({n} - 3, 1)) AS half_width")
+    edge = f"abs({r}) >= 1 - 1e-9"
+    z = f"0.5 * ln((1 + {r}) / (1 - {r}))"
+    hw = f"1.96 / sqrt({n} - 3)"
+    return (f"CASE WHEN {n} <= 3 THEN NULL\n"
+            f"                WHEN {edge} THEN sign({r})\n"
+            f"                ELSE tanh({z}\n"
+            f"                          - {hw}) END AS ci_low,\n"
+            f"           CASE WHEN {n} <= 3 THEN NULL\n"
+            f"                WHEN {edge} THEN sign({r})\n"
+            f"                ELSE tanh({z}\n"
+            f"                          + {hw}) END AS ci_high")
 
 
 CELLS = (
@@ -166,8 +176,8 @@ SELECT n AS areas,
        CASE WHEN enough THEN round(pearson, 2) END AS pearson,
        CASE WHEN enough THEN round(pearson_log, 2) END AS pearson_log,
        CASE WHEN enough THEN round(spearman, 2) END AS spearman,
-       CASE WHEN enough THEN round(tanh(z - half_width), 2) END AS spearman_low,
-       CASE WHEN enough THEN round(tanh(z + half_width), 2) END AS spearman_high,
+       CASE WHEN enough THEN round(ci_low, 2) END AS spearman_low,
+       CASE WHEN enough THEN round(ci_high, 2) END AS spearman_high,
        CASE WHEN enough THEN round(spearman_violent, 2) END AS spearman_violent,
        CASE WHEN enough THEN round(spearman_property, 2) END AS spearman_property
 FROM fisher
@@ -216,8 +226,8 @@ fisher AS (
 )
 SELECT sr_type AS request_type, requests, areas, areas_with_type,
        CASE WHEN enough THEN round(spearman, 2) END AS spearman,
-       CASE WHEN enough THEN round(tanh(z - half_width), 2) END AS spearman_low,
-       CASE WHEN enough THEN round(tanh(z + half_width), 2) END AS spearman_high
+       CASE WHEN enough THEN round(ci_low, 2) END AS spearman_low,
+       CASE WHEN enough THEN round(ci_high, 2) END AS spearman_high
 FROM fisher
 ORDER BY spearman DESC NULLS LAST, requests DESC, request_type
 """),

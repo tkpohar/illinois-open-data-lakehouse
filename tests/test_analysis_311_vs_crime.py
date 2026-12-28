@@ -183,6 +183,23 @@ def test_correlations_match_the_reference(run):
     assert row["spearman"] > 0.5  # bigger areas have more of both
 
 
+@pytest.mark.parametrize("r", [1.0, 1.0 - 1e-12, 1.0 + 1e-12, -1.0, -1.0 + 1e-12,
+                               -1.0 - 1e-12])
+def test_interval_of_a_perfect_correlation_is_the_point(r):
+    expr = requests_vs_crime._fisher("r", "n")
+    row = duckdb.execute(f"SELECT {expr} FROM (SELECT ?::DOUBLE AS r, 13 AS n)",
+                         [r]).fetchone()
+    assert row == (math.copysign(1.0, r), math.copysign(1.0, r))
+
+
+def test_interval_matches_fisher_and_needs_four_pairs():
+    expr = requests_vs_crime._fisher("r", "n")
+    low, high = duckdb.execute(f"SELECT {expr} FROM (SELECT 0.5 AS r, 20 AS n)").fetchone()
+    assert (half_up(low, 6), half_up(high, 6)) == tuple(half_up(x, 6) for x in _fisher(0.5, 20))
+    assert duckdb.execute(f"SELECT {expr} FROM (SELECT 0.5 AS r, 3 AS n)").fetchone() == (
+        None, None)
+
+
 def test_too_few_areas_reports_nothing(con):
     (row,) = nbk.execute(NB, con, {"min_areas": 50})["correlation"].as_dicts()
     assert row["areas"] == 13 and row["spearman"] is None and row["pearson"] is None
@@ -201,6 +218,11 @@ def test_by_type_separates_rising_and_falling_types(run):
         assert row["areas_with_type"] == sum(1 for y in ys if y)
         assert row["spearman"] == half_up(_spearman([crimes[a] for a in areas], ys))
     assert rows["Graffiti Removal"]["spearman"] > 0 > rows["Pothole in Street"]["spearman"]
+    # Pothole falls exactly with area size: a perfect rank correlation, whose interval is
+    # the point itself however the floating-point sum comes out
+    pothole = rows["Pothole in Street"]
+    assert (pothole["spearman"], pothole["spearman_low"], pothole["spearman_high"]) == (
+        -1.0, -1.0, -1.0)
     assert list(rows) == ["Graffiti Removal", "Pothole in Street"]  # by spearman
 
 

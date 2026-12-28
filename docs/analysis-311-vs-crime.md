@@ -50,7 +50,9 @@ cannot.
 - **An interval, not a verdict.** `spearman_low` and `spearman_high` come from the Fisher
   z transform: `tanh(atanh(r) ± 1.96 / sqrt(n - 3))`. With 77 areas it is about
   ±0.2 around a moderate correlation. When it contains 0, the data cannot tell a link
-  from chance. With fewer than `min_areas` areas nothing is reported.
+  from chance. With fewer than `min_areas` areas nothing is reported. A perfect
+  correlation (|r| = 1, within floating-point rounding) has the interval [r, r]; the
+  transform is infinite there, and the rounding differs between machines.
 - **Request types.** Each type is correlated with crimes across all areas in the
   period, counting areas without that type as zero. This separates types that rise with
   crime from those that do not.

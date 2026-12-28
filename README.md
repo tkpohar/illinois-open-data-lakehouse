@@ -36,6 +36,7 @@ Crime trends by community area are analysed in a SQL notebook, run as a report o
 311 response times by department are analysed with open requests counted against the target, not ignored (see [docs/analysis-311-response.md](docs/analysis-311-response.md)).
 Taxi demand is analysed by hour and day of the week, averaged per calendar day (see [docs/analysis-taxi-demand.md](docs/analysis-taxi-demand.md)).
 311 requests and crime are correlated by community area, across areas and within areas over time (see [docs/analysis-311-vs-crime.md](docs/analysis-311-vs-crime.md)).
+A static HTML dashboard (`lakehouse dashboard`) shows the headline numbers, the last run, data-quality status and the main charts, drawn from the same notebooks (see [docs/dashboard.md](docs/dashboard.md)).
 Operating the pipeline day to day, and what to do when a run, a source or an alert fails, is in the [runbook](docs/runbook.md).
 The gold star schema has date and time dimensions (see [docs/gold-dates.md](docs/gold-dates.md)), location dimensions (see [docs/gold-locations.md](docs/gold-locations.md))
 and a crime-type dimension (see [docs/gold-crime-types.md](docs/gold-crime-types.md)), with crime, 311

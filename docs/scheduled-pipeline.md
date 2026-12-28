@@ -42,6 +42,7 @@ the repository (`permissions: contents: read`).
     [311 vs crime](analysis-311-vs-crime.md) analyses. They are missing when
     the pipeline failed before gold was built; those steps then fail too, saying gold is
     missing;
+  - `dashboard.html`: the [dashboard](dashboard.md) of the same run;
   - `pipeline.duckdb`: the lakehouse itself, to inspect a failure locally
     (`duckdb pipeline.duckdb`).
 

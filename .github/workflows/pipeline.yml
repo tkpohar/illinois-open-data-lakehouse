@@ -62,6 +62,9 @@ jobs:
       - name: 311 vs crime analysis
         if: always()
         run: lakehouse analysis 311-vs-crime --db pipeline.duckdb --min-areas 3 --out 311-vs-crime.md
+      - name: Dashboard
+        if: always()
+        run: lakehouse dashboard --db pipeline.duckdb --out dashboard.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -73,6 +76,7 @@ jobs:
             311-response.md
             taxi-demand.md
             311-vs-crime.md
+            dashboard.html
             pipeline.duckdb
           retention-days: 14
           if-no-files-found: warn

@@ -66,7 +66,7 @@ def test_triggers_permissions_and_concurrency(wf):
 def test_every_lakehouse_command_parses(wf):
     parser = cli.build_parser()
     commands = lakehouse_commands(wf)
-    assert len(commands) == 8
+    assert len(commands) == 9
     for argv in commands:
         parser.parse_args(argv)  # raises SystemExit on a bad flag
 
@@ -85,7 +85,7 @@ def test_pipeline_step_runs_offline_and_reports(wf):
     assert set(upload["with"]["path"].split()) == {"run.json", "dq-report.html",
                                                    "crime-trends.md", "311-response.md",
                                                    "taxi-demand.md", "311-vs-crime.md",
-                                                   "pipeline.duckdb"}
+                                                   "dashboard.html", "pipeline.duckdb"}
 
 
 def test_workflow_steps_in_process(tmp_path, capsys):
@@ -114,6 +114,11 @@ def test_workflow_steps_in_process(tmp_path, capsys):
     assert cli.main(["analysis", "311-vs-crime", "--db", str(db), "--min-areas", "3",
                      "--out", str(versus)]) == 0
     assert versus.read_text().startswith("# 311 requests and crime by community area")
+    dash = tmp_path / "dashboard.html"
+    assert cli.main(["dashboard", "--db", str(db), "--out", str(dash)]) == 0
+    html = dash.read_text()
+    assert html.startswith("<!doctype html>") and "Not available" not in html
+    assert "all passing" in html  # the dq step above recorded its checks
     capsys.readouterr()
     data = json.loads(out.read_text())
     assert data["run_id"] == "gh-7-1" and data["ok"] is True and len(data["steps"]) == 7

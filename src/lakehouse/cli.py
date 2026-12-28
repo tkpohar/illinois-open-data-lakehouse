@@ -350,6 +350,13 @@ def build_parser() -> argparse.ArgumentParser:
                 ana.add_argument("--" + prm.name.replace("_", "-"), type=int, default=None,
                                  dest=prm.name, help=f"{prm.help} (default: {prm.default})")
 
+    dash = sub.add_parser("dashboard", help="Write a static HTML dashboard of the gold "
+                          "layer, pipeline runs and data quality")
+    dash.add_argument("--db", default=str(DEFAULT_DB))
+    dash.add_argument("--out", default="data/reports/dashboard.html",
+                      help="Output HTML path (default: %(default)s)")
+    dash.add_argument("--title", default="Illinois open data lakehouse", help="Page title")
+
     spk = sub.add_parser(
         "spark", help="Build a silver table with PySpark from a bronze Parquet export")
     spk.add_argument("table", choices=["crimes"], help="Silver table to build")
@@ -412,6 +419,8 @@ def main(argv: list[str] | None = None) -> int:
         return _spark(args)
     if args.command == "analysis":
         return _analysis(args)
+    if args.command == "dashboard":
+        return _dashboard(args)
     sources = load_sources(profile.sources_path()) if profile and profile.sources_file \
         else load_sources()
 
@@ -1049,6 +1058,32 @@ def _analysis(args: argparse.Namespace) -> int:
         print(f"wrote {args.out}")
     else:
         print(report, end="")
+    return 0
+
+
+def _dashboard(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    import duckdb
+
+    from lakehouse import dashboard
+
+    if not Path(args.db).exists():
+        log.error("No database at %s; run `lakehouse run` first", args.db)
+        return 1
+    con = duckdb.connect(args.db, read_only=True)
+    try:
+        html, sections = dashboard.build(con, title=args.title)
+    finally:
+        con.close()
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html)
+    for name, section in sections.items():
+        if section.missing:
+            log.warning("dashboard: %s section left empty: %s", name, section.missing,
+                        extra={"notebook": name})
+    print(f"wrote {out}")
     return 0
 
 

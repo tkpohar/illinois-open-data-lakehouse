@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-28 — Milestone 55: Static HTML dashboard
+- New `lakehouse dashboard [--db] [--out] [--title]` (`lakehouse.dashboard`): one
+  self-contained HTML page (inline CSS and SVG, no JavaScript, no external assets), light
+  and dark via `prefers-color-scheme`. Static HTML rather than Streamlit: nothing to host,
+  no new dependency, and it can be published as a CI artifact (`docs/dashboard.md`)
+- Tiles for crimes, 311 requests and taxi trips, the last pipeline run
+  (`ops.pipeline_runs`) and the latest data-quality status (`quality.results`); status
+  tiles carry an icon and a word, not colour alone
+- Charts: crimes per month with partial months drawn as outlines; 311 share within the
+  target per department, with and without open requests; taxi trips per day as an
+  hour-by-weekday heatmap; share of the day's trips by hour; the 311-vs-crime
+  correlations. Every mark has a tooltip and every chart a table view
+- All figures come from the analysis notebooks, so the dashboard and the reports agree;
+  the database is opened read-only, and a section whose gold tables are missing is shown
+  as unavailable instead of failing the page
+- The scheduled pipeline builds `dashboard.html` and adds it to the `pipeline-run`
+  artifact
+- Fix: the 311-vs-crime 95% interval of a perfect correlation (|r| = 1) is now the point
+  itself. A rank correlation of exactly -1 could come out of floating point as -1 or just
+  above it, so the interval was NULL on one machine and -1 on another, failing CI on
+  Python 3.12 (`test_ipynb_code_gives_the_same_rows`). The interval no longer depends on
+  that rounding; tests cover both sides of +-1
+- Tests: `tests/test_dashboard.py` (chart helpers, figures equal to the notebooks,
+  self-contained and escaped HTML, empty database, status tiles, CLI)
+
 ## 2026-12-27 — Milestone 54: Correlation: 311 requests vs crime by area
 - New analysis notebook `311-vs-crime` (`lakehouse.analysis.requests_vs_crime`): crimes
   from `gold.agg_daily_crime_by_community_area` against non-duplicate 311 requests per
