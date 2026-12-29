@@ -225,7 +225,9 @@ def test_page_shows_the_pipeline_run_and_checks(fixture_db, tmp_path):
         html, _ = dashboard.build(con, now=NOW)
         assert "1 failing" in html and "st-critical" in html and "0 of 2 passing" in html
 
-        t0 = datetime(2026, 12, 28, 5, 0)
+        # newer than the fixture run, which was recorded at the real current time
+        t0 = (datetime.now(timezone.utc) + timedelta(days=1)).replace(
+            tzinfo=None, second=0, microsecond=0)
         record_run(con, DagRun("later", [StepRun("load", "failed", attempts=1, duration_s=1.0,
                                                  started_at=t0,
                                                  finished_at=t0 + timedelta(seconds=1),
@@ -233,7 +235,8 @@ def test_page_shows_the_pipeline_run_and_checks(fixture_db, tmp_path):
                                1.0, pipeline="lakehouse", started_at=t0,
                                finished_at=t0 + timedelta(seconds=1)), trigger="schedule")
         html, _ = dashboard.build(con, now=NOW)
-        assert "failed" in html and "2026-12-28 05:00 UTC" in html and "schedule" in html
+        assert '<i aria-hidden="true">✕</i>failed</span>' in html and "schedule" in html
+        assert f"{t0:%Y-%m-%d %H:%M} UTC" in html
     finally:
         con.close()
 

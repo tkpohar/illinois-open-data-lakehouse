@@ -96,3 +96,7 @@ duplicates with extreme values, unknown times and statuses, and a request with n
 creation time. It then checks every measure against a pure-Python reference (including
 the percentile interpolation), checks that the committed notebook is current, and checks
 that running the notebook's code gives the same rows.
+
+The overall on-time rate is defined as the KPI `sr_on_time_pct`, and the gold
+aggregate's resolved-only rate as `sr_resolved_on_time_pct`, in
+[KPI definitions](kpis.md).

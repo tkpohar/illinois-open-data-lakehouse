@@ -46,6 +46,11 @@ writes, and never changes the lakehouse.
 
 ## What is on the page
 
+The tiles and charts are defined as KPIs in [KPI definitions](kpis.md): crimes
+(`crimes`), 311 requests (`service_requests` plus duplicates), open requests
+(`sr_open_requests`), the two 311 rates (`sr_on_time_pct`, and the completed-only rate
+next to it) and taxi trips (`taxi_trips`).
+
 | Section | Shows | From |
 |---|---|---|
 | Tiles | crimes, 311 requests (open, duplicates), taxi trips (days, taxis) | each notebook's `coverage` cell |

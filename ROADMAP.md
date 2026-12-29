@@ -69,7 +69,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 53. Taxi demand patterns by hour/day
 - [x] 54. Correlation: 311 requests vs crime by area
 - [x] 55. Streamlit (or static HTML) dashboard
-- [ ] 56. KPI definitions document (metric layer)
+- [x] 56. KPI definitions document (metric layer)
 - [ ] 57. Semantic metrics module (one definition, many consumers)
 - [ ] 58. Data catalog page generated from table metadata
 - [ ] 59. Data governance: PII review & retention policy doc

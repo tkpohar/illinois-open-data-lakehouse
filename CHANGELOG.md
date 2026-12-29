@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-29 — Milestone 56: KPI definitions document (metric layer)
+- New `docs/kpis.md`: 18 KPIs across crime, 311, taxi and operations, each with an
+  id, the question it answers, definition, formula, unit, source, grain, dimensions,
+  good direction, caveats, what it reconciles with, and a reference SQL query
+- Shared conventions: rates are ratios of sums recomputed per period, rounding only for
+  display, unknown dimension members count in totals, 311 duplicates and taxi outliers
+  excluded where they would distort, analysis time is the newest timestamp in the data
+- Names the two 311 service rates apart: `sr_on_time_pct` (headline: open requests past
+  the 72-hour target count as missed) and `sr_resolved_on_time_pct` (the `sla_pct` of
+  `gold.agg_311_sla_by_department`, resolved requests only, kept for compatibility)
+- A procedure for changing a KPI without silently breaking comparisons with old reports
+- Tests (`tests/test_kpis.py`): every entry complete and in the index; every table,
+  column and notebook column named exists; every reference query runs and returns one
+  value; values reconcile with the notebooks and gold aggregates on the fixture
+  lakehouse; hand-built rows with known answers for the 311 rates (overdue open, too
+  young, canceled, duplicate), taxi fares and tips (cash and outliers), crimes per
+  day, the 30-run pipeline window and the latest-result data-quality rate
+- Fix: `test_page_shows_the_pipeline_run_and_checks` (dashboard) recorded a run at a
+  fixed time and expected it to be newer than the fixture run, which is stamped with the
+  real time; it failed from the day after it was written. The run is now dated a day
+  after the current time
+
 ## 2026-12-28 — Milestone 55: Static HTML dashboard
 - New `lakehouse dashboard [--db] [--out] [--title]` (`lakehouse.dashboard`): one
   self-contained HTML page (inline CSS and SVG, no JavaScript, no external assets), light
