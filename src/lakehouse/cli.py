@@ -232,10 +232,12 @@ def build_parser() -> argparse.ArgumentParser:
     dq.add_argument("--record", action="store_true", help="Store results in quality.results")
 
     docs = sub.add_parser("docs", help="Generate documentation from code")
-    docs.add_argument("what", choices=["dictionary", "erd"],
-                      help="dictionary: silver data dictionary; erd: gold star-schema ERD")
+    docs.add_argument("what", choices=["dictionary", "erd", "kpis"],
+                      help="dictionary: silver data dictionary; erd: gold star-schema ERD; "
+                      "kpis: the index and reference queries of docs/kpis.md")
     docs.add_argument("--out", default=None,
-                      help="Output path (default: docs/data-dictionary.md / docs/star-schema.md)")
+                      help="Output path (default: docs/data-dictionary.md, "
+                      "docs/star-schema.md or docs/kpis.md)")
     docs.add_argument(
         "--check", action="store_true", help="Exit 1 if the file is stale instead of writing"
     )
@@ -350,6 +352,22 @@ def build_parser() -> argparse.ArgumentParser:
                 ana.add_argument("--" + prm.name.replace("_", "-"), type=int, default=None,
                                  dest=prm.name, help=f"{prm.help} (default: {prm.default})")
 
+    met = sub.add_parser("metrics", help="KPIs from the semantic metrics layer, for a "
+                         "period and broken down by dimensions (see docs/kpis.md)")
+    met.add_argument("metric", nargs="*", help="Metric ids (default: every metric that "
+                     "supports the --by and period options given)")
+    met.add_argument("--db", default=str(DEFAULT_DB))
+    met.add_argument("--by", action="append", default=[], metavar="DIM",
+                     help="Break down by this dimension (repeatable)")
+    met.add_argument("--from", dest="start", type=_iso_date, default=None, metavar="DATE",
+                     help="First day of the period (YYYY-MM-DD)")
+    met.add_argument("--to", dest="end", type=_iso_date, default=None, metavar="DATE",
+                     help="Last day of the period (YYYY-MM-DD, inclusive)")
+    met.add_argument("--json", action="store_true", help="Print the results as JSON")
+    met.add_argument("--sql", action="store_true", help="Print the SQL instead of running it")
+    met.add_argument("--list", action="store_true",
+                     help="List the metrics and their dimensions, then exit")
+
     dash = sub.add_parser("dashboard", help="Write a static HTML dashboard of the gold "
                           "layer, pipeline runs and data quality")
     dash.add_argument("--db", default=str(DEFAULT_DB))
@@ -421,6 +439,8 @@ def main(argv: list[str] | None = None) -> int:
         return _analysis(args)
     if args.command == "dashboard":
         return _dashboard(args)
+    if args.command == "metrics":
+        return _metrics(args)
     sources = load_sources(profile.sources_path()) if profile and profile.sources_file \
         else load_sources()
 
@@ -635,6 +655,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "docs":
         if args.what == "erd":
             from lakehouse.gold import erd as generator
+        elif args.what == "kpis":
+            from lakehouse import metrics as generator
         else:
             from lakehouse.silver import dictionary as generator
 
@@ -1058,6 +1080,114 @@ def _analysis(args: argparse.Namespace) -> int:
         print(f"wrote {args.out}")
     else:
         print(report, end="")
+    return 0
+
+
+def _iso_date(text: str):
+    from datetime import date
+
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a date (YYYY-MM-DD): {text!r}") from None
+
+
+def _metrics(args: argparse.Namespace) -> int:
+    import json
+    from pathlib import Path
+
+    import duckdb
+
+    from lakehouse import metrics
+
+    if args.list:
+        for m in metrics.METRICS.values():
+            window = "" if m.periodic else f" (last {metrics.RUN_WINDOW} runs)" \
+                if m.source == "ops.pipeline_runs" else " (latest results)"
+            print(f"{m.id:<28} {m.unit:<14} {m.direction:<8} {m.title}{window}")
+            print(f"{'':<28} by: {', '.join(m.dimensions)}")
+        return 0
+    unknown = [i for i in args.metric if i not in metrics.METRICS]
+    if unknown:
+        log.error("unknown metric %s; see `lakehouse metrics --list`", ", ".join(unknown))
+        return 2
+    if args.start and args.end and args.start > args.end:
+        log.error("--from %s is after --to %s", args.start, args.end)
+        return 2
+    periodic = bool(args.start or args.end)
+    if args.metric:
+        chosen = [metrics.get(i) for i in args.metric]
+        for m in chosen:
+            bad = [d for d in args.by if d not in m.dimensions]
+            if bad:
+                log.error("%s cannot be broken down by %s; it has %s", m.id, ", ".join(bad),
+                          ", ".join(m.dimensions))
+                return 2
+            if periodic and not m.periodic:
+                log.error("%s is not measured over a date range", m.id)
+                return 2
+    else:
+        chosen = [m for m in metrics.METRICS.values()
+                  if set(args.by) <= set(m.dimensions) and (m.periodic or not periodic)]
+        if not chosen:
+            log.error("no metric can be broken down by %s", ", ".join(args.by))
+            return 2
+    if args.sql:
+        for m in chosen:
+            print(f"-- {m.id}: {m.title}")
+            print(m.sql(args.by, args.start, args.end))
+        return 0
+    if not Path(args.db).exists():
+        log.error("No database at %s; run `lakehouse run` first", args.db)
+        return 1
+    con = duckdb.connect(args.db, read_only=True)
+    results: dict[str, list[dict] | None] = {}
+    try:
+        for m in chosen:
+            try:
+                results[m.id] = (metrics.query(con, m.id, args.by, args.start, args.end)
+                                 if metrics.available(con, m.id) else None)
+            except duckdb.CatalogException:
+                results[m.id] = None
+    finally:
+        con.close()
+    for metric_id, rows in results.items():
+        if rows is None:
+            log.warning("%s: not available (its tables are missing)", metric_id,
+                        extra={"metric": metric_id})
+    if args.json:
+        payload = {"period": {"from": args.start and args.start.isoformat(),
+                              "to": args.end and args.end.isoformat()},
+                   "by": args.by,
+                   "metrics": {i: {"title": metrics.get(i).title,
+                                   "unit": metrics.get(i).unit, "rows": rows}
+                               for i, rows in results.items()}}
+        print(json.dumps(payload, indent=2, default=str))
+        return 0
+    if args.start or args.end:
+        print(f"Period: {args.start or 'start'} to {args.end or 'end'}\n")
+    if not args.by:
+        width = max(len(m.title) for m in chosen)
+        for m in chosen:
+            rows = results[m.id]
+            shown = "not available" if rows is None else metrics.format_value(
+                m.id, rows[0]["value"])
+            print(f"{m.title:<{width}}  {shown:>14}  {m.id}")
+        return 0
+    for m in chosen:
+        rows = results[m.id]
+        print(f"{m.title} ({m.id})")
+        if rows is None:
+            print("  not available\n")
+            continue
+        if not rows:
+            print("  no rows\n")
+            continue
+        labels = [" / ".join(str(r[d]) for d in args.by) for r in rows]
+        width = max(len(label) for label in labels)
+        for label, r in zip(labels, rows, strict=True):
+            print(f"  {label:<{width}}  {metrics.format_value(m.id, r['value']):>14}")
+        print()
     return 0
 
 

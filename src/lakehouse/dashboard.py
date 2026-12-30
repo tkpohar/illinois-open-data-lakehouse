@@ -19,6 +19,7 @@ from typing import Any
 
 import duckdb
 
+from lakehouse import metrics
 from lakehouse.analysis import NOTEBOOKS
 from lakehouse.analysis import notebook as nbk
 
@@ -57,7 +58,7 @@ font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 .dash main{max-width:1120px;margin:0 auto;padding:24px 16px 48px}
 .dash h1{font-size:1.6rem;margin:0}.dash h2{font-size:1.15rem;margin:0 0 4px}
 .dash h3{font-size:1rem;margin:16px 0 4px}
-.muted{color:var(--ink2)}.small{font-size:.85rem}
+.muted{color:var(--ink2)}.small{font-size:.85rem}.nowrap{white-space:nowrap}
 .panel{background:var(--surface);border-radius:12px;box-shadow:0 0 0 1px var(--ring);
 padding:16px 20px;margin-top:20px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;
@@ -556,6 +557,20 @@ def _versus_panel(s: Section) -> str:
     return "".join(out)
 
 
+TILE_METRICS = ("crimes", "crimes_per_day", "service_requests", "sr_open_requests",
+                "sr_on_time_pct", "taxi_trips", "taxi_trips_per_day", "taxi_median_fare")
+
+
+def kpi_value(con: duckdb.DuckDBPyConnection, metric_id: str) -> Any:
+    """A KPI's value, or None when its tables are missing."""
+    if not metrics.available(con, metric_id):
+        return None
+    try:
+        return metrics.value(con, metric_id)
+    except duckdb.CatalogException:  # a dimension table it joins is missing
+        return None
+
+
 def build(con: duckdb.DuckDBPyConnection, title: str = "Illinois open data lakehouse",
           now: datetime | None = None) -> tuple[str, dict[str, Section]]:
     """The dashboard HTML and the notebook results behind it."""
@@ -563,17 +578,21 @@ def build(con: duckdb.DuckDBPyConnection, title: str = "Illinois open data lakeh
     sections = {name: run_notebook(con, name) for name in PARAMS}
     crime, service = sections["crime-trends"], sections["311-response"]
     taxi = sections["taxi-demand"]
-    tiles = []
+    # headline numbers are KPIs from the semantic layer (docs/kpis.md)
+    kpi = {m: kpi_value(con, m) for m in TILE_METRICS}
+    show = metrics.format_value
     cov = _first(crime, "coverage")
-    tiles.append(_tile("Crimes", fmt(cov.get("crimes")),
-                       f"up to {fmt(cov.get('last_day'))}", hero=True))
-    scov = _first(service, "coverage")
-    tiles.append(_tile("311 requests", fmt(scov.get("requests")),
-                       f"{fmt(scov.get('open'))} open · "
-                       f"{plural(scov.get('duplicates'), 'duplicate')}"))
-    tcov = _first(taxi, "coverage")
-    tiles.append(_tile("Taxi trips", fmt(tcov.get("trips")),
-                       f"{plural(tcov.get('days'), 'day')} · {plural(tcov.get('taxis'), 'taxi')}"))
+    tiles = [
+        _tile("Crimes", show("crimes", kpi["crimes"]),
+              f"{show('crimes_per_day', kpi['crimes_per_day'])} per day · "
+              f'up to <span class="nowrap">{fmt(cov.get("last_day"))}</span>', hero=True),
+        _tile("311 requests", show("service_requests", kpi["service_requests"]),
+              f"{show('sr_open_requests', kpi['sr_open_requests'])} open · "
+              f"{show('sr_on_time_pct', kpi['sr_on_time_pct'])} on time"),
+        _tile("Taxi trips", show("taxi_trips", kpi["taxi_trips"]),
+              f"{show('taxi_trips_per_day', kpi['taxi_trips_per_day'])} per day · "
+              f"{show('taxi_median_fare', kpi['taxi_median_fare'])} median fare"),
+    ]
     tiles += _ops_tiles(con)
     page = [
         "<!doctype html>",
@@ -583,7 +602,8 @@ def build(con: duckdb.DuckDBPyConnection, title: str = "Illinois open data lakeh
         '<body><div class="dash"><main>',
         f"<h1>{escape(title)}</h1>",
         f'<p class="muted small">Generated {escape(now.strftime("%Y-%m-%d %H:%M"))} UTC from '
-        "the gold layer. Every figure comes from the analysis notebooks "
+        "the gold layer. The headline numbers are KPIs from the metrics layer "
+        "(<code>lakehouse metrics</code>); the charts come from the analysis notebooks "
         "(<code>lakehouse analysis</code>); hover a mark for its value, or open a table "
         "view.</p>",
         f'<div class="tiles">{"".join(tiles)}</div>',

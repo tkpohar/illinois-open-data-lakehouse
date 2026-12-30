@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-30 — Milestone 57: Semantic metrics module
+- New `lakehouse.metrics`: the 18 KPIs of `docs/kpis.md` defined once each, as a base
+  query (one row per grain, a `day` column, named dimensions) and one aggregate value
+  expression. SQL for any period and breakdown is generated from that definition;
+  `query`, `value`, `available` and `format_value` (display rounding, half away from
+  zero) for Python callers
+- New `lakehouse metrics [ID ...] [--by DIM]... [--from DATE] [--to DATE] [--json]
+  [--sql] [--list]`; without ids it shows every metric that supports the options given
+- Dimensions per fact: month, community area, crime category and type; department,
+  request type; hour, company, payment type, pickup area; pipeline and trigger; check
+  type and target
+- Per-day metrics divide by calendar days (quiet days included): the period when given,
+  else first to last row; broken down by month, each month by its own days in that range
+- `docs/kpis.md`: the index and all 18 reference queries are now generated
+  (`lakehouse docs kpis`, checked in CI with `--check`); the existing KPI tests pass
+  unchanged on the generated queries
+- The dashboard's headline tiles come from the metrics layer: crimes and crimes per day,
+  311 requests (non-duplicate) with open requests and the on-time rate, taxi trips with
+  trips per day and the median fare
+- Tests (`tests/test_metrics.py`): definitions match the document, every metric by every
+  dimension, counts add up across members, periods, hand-built per-day cases (quiet
+  days, months clipped to the period), display rounding, the generated document and its
+  staleness check, the dashboard tiles, and the CLI including its errors
+
 ## 2026-12-29 — Milestone 56: KPI definitions document (metric layer)
 - New `docs/kpis.md`: 18 KPIs across crime, 311, taxi and operations, each with an
   id, the question it answers, definition, formula, unit, source, grain, dimensions,

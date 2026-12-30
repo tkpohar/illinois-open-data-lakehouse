@@ -37,6 +37,7 @@ Crime trends by community area are analysed in a SQL notebook, run as a report o
 Taxi demand is analysed by hour and day of the week, averaged per calendar day (see [docs/analysis-taxi-demand.md](docs/analysis-taxi-demand.md)).
 311 requests and crime are correlated by community area, across areas and within areas over time (see [docs/analysis-311-vs-crime.md](docs/analysis-311-vs-crime.md)).
 Every headline number has one agreed definition, with its formula, caveats and a tested reference query, in the [KPI definitions](docs/kpis.md).
+Those KPIs are computed in one place, the semantic metrics layer: `lakehouse metrics` shows any of them for a period and by dimension, and the dashboard and the KPI document use the same definitions (see [docs/metrics.md](docs/metrics.md)).
 A static HTML dashboard (`lakehouse dashboard`) shows the headline numbers, the last run, data-quality status and the main charts, drawn from the same notebooks (see [docs/dashboard.md](docs/dashboard.md)).
 Operating the pipeline day to day, and what to do when a run, a source or an alert fails, is in the [runbook](docs/runbook.md).
 The gold star schema has date and time dimensions (see [docs/gold-dates.md](docs/gold-dates.md)), location dimensions (see [docs/gold-locations.md](docs/gold-locations.md))

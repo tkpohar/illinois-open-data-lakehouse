@@ -6,13 +6,16 @@ tile or a notebook that shows one of these numbers should compute it as written 
 say so by its id (`sr_on_time_pct`, not "SLA %").
 
 Every entry ends with a **reference query** against the gold layer (or the operational
-tables). The tests run each query on the fixture lakehouse and on hand-built data with
-known answers, check every table and column named here against the real schema, and
+tables). The queries and the index are **generated** from the
+[semantic metrics module](metrics.md) (`lakehouse.metrics`), where each KPI is defined
+once; `lakehouse docs kpis` rewrites them and CI fails when they are stale. The prose is
+written by hand. The tests run each query on the fixture lakehouse and on hand-built data
+with known answers, check every table and column named here against the real schema, and
 check the numbers against the analysis notebooks and gold aggregates listed under
 *Reconciles with* (`tests/test_kpis.py`). A definition that drifts from the code fails CI.
 
-The [semantic metrics module](../ROADMAP.md) (milestone 57) will turn these entries into
-code, so that every consumer asks for a metric by id instead of repeating its SQL.
+To get a KPI for a period or broken down by a dimension, ask the module rather than
+editing the query: `lakehouse metrics sr_on_time_pct --by department --from 2026-01-01`.
 
 ## Index
 
@@ -41,10 +44,12 @@ code, so that every consumer asks for a metric by id instead of repeating its SQ
 
 These hold for every KPI unless its entry says otherwise.
 
-- **Period.** A KPI is computed over a period of whole days. The reference queries cover
-  everything in the table; to restrict them, filter the fact's date key (for example
-  `date_key BETWEEN 20260101 AND 20260131`). Rates are recomputed from the sums for the
-  period, never averaged from daily or monthly rates.
+- **Period.** A KPI is computed over a period of whole days, on the `day` of each row
+  (when the crime occurred, the request was created, the trip started). The reference
+  queries cover everything in the table; `lakehouse metrics --from/--to` restricts
+  them. Rates are recomputed from the sums for the period, never averaged from daily or
+  monthly rates. *Per day* KPIs divide by the days of the period when it is given, and
+  otherwise by the days from the first to the last row.
 - **Rates are ratios of sums.** `100 × numerator / denominator`, over the same rows. A
   zero denominator gives no value (NULL, shown as "—"), not 0%.
 - **Rounding is for display only.** Queries return unrounded values. Percentages and
@@ -83,8 +88,19 @@ These hold for every KPI unless its entry says otherwise.
 | Reconciles with | `crime-trends.coverage.crimes`; the sum of `gold.agg_daily_crime_by_community_area.crimes` |
 
 ```sql
+WITH base AS (
+    SELECT CAST(f.occurred_at AS DATE) AS day,
+           strftime(f.occurred_at, '%Y-%m') AS month,
+           coalesce(l.community_area_name, 'Unknown') AS community_area,
+           coalesce(t.category, 'Unknown') AS crime_category,
+           coalesce(t.primary_type, 'Unknown') AS primary_type,
+           f.incident_count, f.arrest_count, f.domestic_count
+    FROM gold.fact_crime_incidents f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.location_key
+    LEFT JOIN gold.dim_crime_type t ON t.crime_type_key = f.crime_type_key
+)
 SELECT sum(incident_count) AS value
-FROM gold.fact_crime_incidents
+FROM base
 ```
 
 ### `crimes_per_day` — Crimes per day
@@ -103,10 +119,19 @@ FROM gold.fact_crime_incidents
 | Reconciles with | `crime-trends.coverage.crimes` (less `crimes_without_date`) over the days from `first_day` to `last_day` |
 
 ```sql
-SELECT sum(incident_count)
-       / (max(CAST(occurred_at AS DATE)) - min(CAST(occurred_at AS DATE)) + 1) AS value
-FROM gold.fact_crime_incidents
-WHERE occurred_at IS NOT NULL
+WITH base AS (
+    SELECT CAST(f.occurred_at AS DATE) AS day,
+           strftime(f.occurred_at, '%Y-%m') AS month,
+           coalesce(l.community_area_name, 'Unknown') AS community_area,
+           coalesce(t.category, 'Unknown') AS crime_category,
+           coalesce(t.primary_type, 'Unknown') AS primary_type,
+           f.incident_count, f.arrest_count, f.domestic_count
+    FROM gold.fact_crime_incidents f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.location_key
+    LEFT JOIN gold.dim_crime_type t ON t.crime_type_key = f.crime_type_key
+)
+SELECT sum(incident_count) FILTER (WHERE day IS NOT NULL) / (max(day) - min(day) + 1) AS value
+FROM base
 ```
 
 ### `arrest_rate_pct` — Arrest rate
@@ -125,8 +150,19 @@ WHERE occurred_at IS NOT NULL
 | Reconciles with | `gold.agg_daily_crime_by_community_area.arrests` over `crimes` |
 
 ```sql
+WITH base AS (
+    SELECT CAST(f.occurred_at AS DATE) AS day,
+           strftime(f.occurred_at, '%Y-%m') AS month,
+           coalesce(l.community_area_name, 'Unknown') AS community_area,
+           coalesce(t.category, 'Unknown') AS crime_category,
+           coalesce(t.primary_type, 'Unknown') AS primary_type,
+           f.incident_count, f.arrest_count, f.domestic_count
+    FROM gold.fact_crime_incidents f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.location_key
+    LEFT JOIN gold.dim_crime_type t ON t.crime_type_key = f.crime_type_key
+)
 SELECT 100.0 * sum(arrest_count) / nullif(sum(incident_count), 0) AS value
-FROM gold.fact_crime_incidents
+FROM base
 ```
 
 ### `violent_crime_share_pct` — Violent crime share
@@ -145,8 +181,15 @@ FROM gold.fact_crime_incidents
 | Reconciles with | `crime-trends.monthly.violent_pct` (per month) |
 
 ```sql
+WITH base AS (
+    SELECT date AS day,
+           strftime(date, '%Y-%m') AS month,
+           coalesce(community_area_name, 'Unknown') AS community_area,
+           crimes, violent_crimes
+    FROM gold.agg_daily_crime_by_community_area
+)
 SELECT 100.0 * sum(violent_crimes) / nullif(sum(crimes), 0) AS value
-FROM gold.agg_daily_crime_by_community_area
+FROM base
 ```
 
 ### `domestic_share_pct` — Domestic share
@@ -165,8 +208,19 @@ FROM gold.agg_daily_crime_by_community_area
 | Reconciles with | `gold.agg_daily_crime_by_community_area.domestic_crimes` over `crimes` |
 
 ```sql
+WITH base AS (
+    SELECT CAST(f.occurred_at AS DATE) AS day,
+           strftime(f.occurred_at, '%Y-%m') AS month,
+           coalesce(l.community_area_name, 'Unknown') AS community_area,
+           coalesce(t.category, 'Unknown') AS crime_category,
+           coalesce(t.primary_type, 'Unknown') AS primary_type,
+           f.incident_count, f.arrest_count, f.domestic_count
+    FROM gold.fact_crime_incidents f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.location_key
+    LEFT JOIN gold.dim_crime_type t ON t.crime_type_key = f.crime_type_key
+)
 SELECT 100.0 * sum(domestic_count) / nullif(sum(incident_count), 0) AS value
-FROM gold.fact_crime_incidents
+FROM base
 ```
 
 ## 311 service requests
@@ -190,8 +244,19 @@ reporting convention of this project rather than an official service level.
 | Reconciles with | `311-response.coverage.requests` minus `311-response.coverage.duplicates` |
 
 ```sql
+WITH base AS (
+    SELECT CAST(f.created_at AS DATE) AS day,
+           strftime(f.created_at, '%Y-%m') AS month,
+           coalesce(f.owner_department, 'UNKNOWN') AS department,
+           coalesce(f.sr_type, 'Unknown') AS request_type,
+           coalesce(l.community_area_name, 'Unknown') AS community_area,
+           f.status, f.is_duplicate, f.resolution_hours, f.request_count, f.duplicate_count,
+           f.resolved_count, f.resolved_within_sla_count
+    FROM gold.fact_service_requests f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.location_key
+)
 SELECT sum(request_count) - sum(duplicate_count) AS value
-FROM gold.fact_service_requests
+FROM base
 ```
 
 ### `sr_duplicate_rate_pct` — 311 duplicate rate
@@ -210,8 +275,19 @@ FROM gold.fact_service_requests
 | Reconciles with | `311-response.coverage.duplicates` over `311-response.coverage.requests` |
 
 ```sql
+WITH base AS (
+    SELECT CAST(f.created_at AS DATE) AS day,
+           strftime(f.created_at, '%Y-%m') AS month,
+           coalesce(f.owner_department, 'UNKNOWN') AS department,
+           coalesce(f.sr_type, 'Unknown') AS request_type,
+           coalesce(l.community_area_name, 'Unknown') AS community_area,
+           f.status, f.is_duplicate, f.resolution_hours, f.request_count, f.duplicate_count,
+           f.resolved_count, f.resolved_within_sla_count
+    FROM gold.fact_service_requests f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.location_key
+)
 SELECT 100.0 * sum(duplicate_count) / nullif(sum(request_count), 0) AS value
-FROM gold.fact_service_requests
+FROM base
 ```
 
 ### `sr_open_requests` — Open 311 requests
@@ -230,9 +306,19 @@ FROM gold.fact_service_requests
 | Reconciles with | `311-response.coverage.open` |
 
 ```sql
-SELECT count(*) AS value
-FROM gold.fact_service_requests
-WHERE status = 'OPEN' AND NOT is_duplicate
+WITH base AS (
+    SELECT CAST(f.created_at AS DATE) AS day,
+           strftime(f.created_at, '%Y-%m') AS month,
+           coalesce(f.owner_department, 'UNKNOWN') AS department,
+           coalesce(f.sr_type, 'Unknown') AS request_type,
+           coalesce(l.community_area_name, 'Unknown') AS community_area,
+           f.status, f.is_duplicate, f.resolution_hours, f.request_count, f.duplicate_count,
+           f.resolved_count, f.resolved_within_sla_count
+    FROM gold.fact_service_requests f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.location_key
+)
+SELECT count(*) FILTER (WHERE status = 'OPEN' AND NOT is_duplicate) AS value
+FROM base
 ```
 
 ### `sr_on_time_pct` — 311 on-time rate
@@ -251,20 +337,23 @@ WHERE status = 'OPEN' AND NOT is_duplicate
 | Reconciles with | `311-response.departments.sla_pct` (per department) |
 
 ```sql
-WITH as_of AS (
-    SELECT greatest(max(created_at), max(closed_at), max(last_modified_at)) AS t
-    FROM gold.fact_service_requests
-),
-eligible AS (
-    SELECT f.status = 'COMPLETED' AND f.resolution_hours <= 72 AS on_time
-    FROM gold.fact_service_requests f, as_of
+WITH base AS (
+    SELECT CAST(f.created_at AS DATE) AS day,
+           strftime(f.created_at, '%Y-%m') AS month,
+           coalesce(f.owner_department, 'UNKNOWN') AS department,
+           coalesce(f.sr_type, 'Unknown') AS request_type,
+           coalesce(l.community_area_name, 'Unknown') AS community_area,
+           f.status = 'COMPLETED' AND f.resolution_hours <= 72 AS on_time
+    FROM gold.fact_service_requests f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.location_key
     WHERE NOT f.is_duplicate
-      AND f.created_at <= as_of.t - INTERVAL 72 HOUR
-      AND (f.status = 'OPEN'
-           OR (f.status = 'COMPLETED' AND f.resolution_hours IS NOT NULL))
+      AND f.created_at <= (SELECT greatest(max(created_at), max(closed_at),
+                                           max(last_modified_at))
+                           FROM gold.fact_service_requests) - INTERVAL 72 HOUR
+      AND (f.status = 'OPEN' OR (f.status = 'COMPLETED' AND f.resolution_hours IS NOT NULL))
 )
 SELECT 100.0 * count(*) FILTER (WHERE on_time) / nullif(count(*), 0) AS value
-FROM eligible
+FROM base
 ```
 
 ### `sr_resolved_on_time_pct` — 311 on-time rate, resolved only
@@ -283,8 +372,19 @@ FROM eligible
 | Reconciles with | `gold.agg_311_sla_by_department.sla_pct` (resolved-weighted); `311-response.departments.naive_sla_pct` is the non-duplicate, completed-only variant |
 
 ```sql
+WITH base AS (
+    SELECT CAST(f.created_at AS DATE) AS day,
+           strftime(f.created_at, '%Y-%m') AS month,
+           coalesce(f.owner_department, 'UNKNOWN') AS department,
+           coalesce(f.sr_type, 'Unknown') AS request_type,
+           coalesce(l.community_area_name, 'Unknown') AS community_area,
+           f.status, f.is_duplicate, f.resolution_hours, f.request_count, f.duplicate_count,
+           f.resolved_count, f.resolved_within_sla_count
+    FROM gold.fact_service_requests f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.location_key
+)
 SELECT 100.0 * sum(resolved_within_sla_count) / nullif(sum(resolved_count), 0) AS value
-FROM gold.fact_service_requests
+FROM base
 ```
 
 ### `sr_median_resolution_hours` — 311 median resolution time
@@ -303,9 +403,19 @@ FROM gold.fact_service_requests
 | Reconciles with | `311-response.departments.median_hours` (per department) |
 
 ```sql
-SELECT quantile_cont(resolution_hours, 0.5) AS value
-FROM gold.fact_service_requests
-WHERE status = 'COMPLETED' AND resolution_hours IS NOT NULL AND NOT is_duplicate
+WITH base AS (
+    SELECT CAST(f.created_at AS DATE) AS day,
+           strftime(f.created_at, '%Y-%m') AS month,
+           coalesce(f.owner_department, 'UNKNOWN') AS department,
+           coalesce(f.sr_type, 'Unknown') AS request_type,
+           coalesce(l.community_area_name, 'Unknown') AS community_area,
+           f.status, f.is_duplicate, f.resolution_hours, f.request_count, f.duplicate_count,
+           f.resolved_count, f.resolved_within_sla_count
+    FROM gold.fact_service_requests f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.location_key
+)
+SELECT quantile_cont(resolution_hours, 0.5) FILTER (WHERE status = 'COMPLETED' AND resolution_hours IS NOT NULL AND NOT is_duplicate) AS value
+FROM base
 ```
 
 ## Taxi
@@ -326,8 +436,20 @@ WHERE status = 'COMPLETED' AND resolution_hours IS NOT NULL AND NOT is_duplicate
 | Reconciles with | `taxi-demand.coverage.trips` |
 
 ```sql
+WITH base AS (
+    SELECT CAST(f.trip_start_at AS DATE) AS day,
+           strftime(f.trip_start_at, '%Y-%m') AS month,
+           hour(f.trip_start_at) AS hour,
+           coalesce(f.company, 'Unknown') AS company,
+           coalesce(f.payment_type, 'Unknown') AS payment_type,
+           coalesce(l.community_area_name, 'Unknown') AS pickup_area,
+           f.payment_type IN ('CREDIT CARD', 'MOBILE', 'PRCARD') AS card_paid,
+           f.trip_count, f.outlier_count, f.is_outlier, f.fare, f.tips
+    FROM gold.fact_taxi_trips f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.pickup_location_key
+)
 SELECT sum(trip_count) AS value
-FROM gold.fact_taxi_trips
+FROM base
 ```
 
 ### `taxi_trips_per_day` — Taxi trips per day
@@ -346,10 +468,20 @@ FROM gold.fact_taxi_trips
 | Reconciles with | `taxi-demand.coverage.days` as the denominator |
 
 ```sql
-SELECT sum(trip_count)
-       / (max(CAST(trip_start_at AS DATE)) - min(CAST(trip_start_at AS DATE)) + 1) AS value
-FROM gold.fact_taxi_trips
-WHERE trip_start_at IS NOT NULL
+WITH base AS (
+    SELECT CAST(f.trip_start_at AS DATE) AS day,
+           strftime(f.trip_start_at, '%Y-%m') AS month,
+           hour(f.trip_start_at) AS hour,
+           coalesce(f.company, 'Unknown') AS company,
+           coalesce(f.payment_type, 'Unknown') AS payment_type,
+           coalesce(l.community_area_name, 'Unknown') AS pickup_area,
+           f.payment_type IN ('CREDIT CARD', 'MOBILE', 'PRCARD') AS card_paid,
+           f.trip_count, f.outlier_count, f.is_outlier, f.fare, f.tips
+    FROM gold.fact_taxi_trips f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.pickup_location_key
+)
+SELECT sum(trip_count) FILTER (WHERE day IS NOT NULL) / (max(day) - min(day) + 1) AS value
+FROM base
 ```
 
 ### `taxi_outlier_rate_pct` — Taxi outlier rate
@@ -368,8 +500,20 @@ WHERE trip_start_at IS NOT NULL
 | Reconciles with | `taxi-demand.coverage.outlier_trips` over `taxi-demand.coverage.trips` (trips with a start) |
 
 ```sql
+WITH base AS (
+    SELECT CAST(f.trip_start_at AS DATE) AS day,
+           strftime(f.trip_start_at, '%Y-%m') AS month,
+           hour(f.trip_start_at) AS hour,
+           coalesce(f.company, 'Unknown') AS company,
+           coalesce(f.payment_type, 'Unknown') AS payment_type,
+           coalesce(l.community_area_name, 'Unknown') AS pickup_area,
+           f.payment_type IN ('CREDIT CARD', 'MOBILE', 'PRCARD') AS card_paid,
+           f.trip_count, f.outlier_count, f.is_outlier, f.fare, f.tips
+    FROM gold.fact_taxi_trips f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.pickup_location_key
+)
 SELECT 100.0 * sum(outlier_count) / nullif(sum(trip_count), 0) AS value
-FROM gold.fact_taxi_trips
+FROM base
 ```
 
 ### `taxi_median_fare` — Median taxi fare
@@ -388,9 +532,20 @@ FROM gold.fact_taxi_trips
 | Reconciles with | `taxi-demand.by_period.median_fare` (per period of the day) |
 
 ```sql
-SELECT median(fare) AS value
-FROM gold.fact_taxi_trips
-WHERE NOT is_outlier
+WITH base AS (
+    SELECT CAST(f.trip_start_at AS DATE) AS day,
+           strftime(f.trip_start_at, '%Y-%m') AS month,
+           hour(f.trip_start_at) AS hour,
+           coalesce(f.company, 'Unknown') AS company,
+           coalesce(f.payment_type, 'Unknown') AS payment_type,
+           coalesce(l.community_area_name, 'Unknown') AS pickup_area,
+           f.payment_type IN ('CREDIT CARD', 'MOBILE', 'PRCARD') AS card_paid,
+           f.trip_count, f.outlier_count, f.is_outlier, f.fare, f.tips
+    FROM gold.fact_taxi_trips f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.pickup_location_key
+)
+SELECT median(fare) FILTER (WHERE NOT is_outlier) AS value
+FROM base
 ```
 
 ### `taxi_tip_rate_pct` — Taxi tip rate
@@ -409,9 +564,21 @@ WHERE NOT is_outlier
 | Reconciles with | `taxi-demand.by_period.tip_pct` (per period of the day) |
 
 ```sql
-SELECT 100.0 * sum(tips) / nullif(sum(fare), 0) AS value
-FROM gold.fact_taxi_trips
-WHERE NOT is_outlier AND payment_type IN ('CREDIT CARD', 'MOBILE', 'PRCARD')
+WITH base AS (
+    SELECT CAST(f.trip_start_at AS DATE) AS day,
+           strftime(f.trip_start_at, '%Y-%m') AS month,
+           hour(f.trip_start_at) AS hour,
+           coalesce(f.company, 'Unknown') AS company,
+           coalesce(f.payment_type, 'Unknown') AS payment_type,
+           coalesce(l.community_area_name, 'Unknown') AS pickup_area,
+           f.payment_type IN ('CREDIT CARD', 'MOBILE', 'PRCARD') AS card_paid,
+           f.trip_count, f.outlier_count, f.is_outlier, f.fare, f.tips
+    FROM gold.fact_taxi_trips f
+    LEFT JOIN gold.dim_location l ON l.location_key = f.pickup_location_key
+)
+SELECT 100.0 * sum(tips) FILTER (WHERE NOT is_outlier AND card_paid)
+       / nullif(sum(fare) FILTER (WHERE NOT is_outlier AND card_paid), 0) AS value
+FROM base
 ```
 
 ## Operations
@@ -432,13 +599,14 @@ WHERE NOT is_outlier AND payment_type IN ('CREDIT CARD', 'MOBILE', 'PRCARD')
 | Reconciles with | `success_rate_pct` of `lakehouse.orchestration.history.run_stats(con, last=30)` |
 
 ```sql
-WITH last_runs AS (
-    SELECT status FROM ops.pipeline_runs
+WITH base AS (
+    SELECT pipeline, trigger, status
+    FROM ops.pipeline_runs
     ORDER BY started_at DESC, run_id DESC
     LIMIT 30
 )
 SELECT 100.0 * count(*) FILTER (WHERE status = 'success') / nullif(count(*), 0) AS value
-FROM last_runs
+FROM base
 ```
 
 ### `dq_pass_rate_pct` — Data-quality pass rate
@@ -457,24 +625,29 @@ FROM last_runs
 | Reconciles with | the statuses of `lakehouse.quality.results.latest(con)` |
 
 ```sql
-WITH latest AS (
-    SELECT status, row_number() OVER (
-        PARTITION BY check_type, target,
-                     CASE WHEN check_type = 'anomaly' THEN 'z_score' ELSE check_name END
-        ORDER BY checked_at DESC, rowid DESC) AS rn
-    FROM quality.results
+WITH base AS (
+    SELECT check_type, target, status
+    FROM (
+        SELECT check_type, target, status, row_number() OVER (
+            PARTITION BY check_type, target,
+                         CASE WHEN check_type = 'anomaly' THEN 'z_score' ELSE check_name END
+            ORDER BY checked_at DESC, rowid DESC) AS rn
+        FROM quality.results
+    )
+    WHERE rn = 1
 )
 SELECT 100.0 * count(*) FILTER (WHERE status = 'pass')
        / nullif(count(*) FILTER (WHERE status <> 'skipped'), 0) AS value
-FROM latest
-WHERE rn = 1
+FROM base
 ```
 
 ## Changing a KPI
 
-1. Change the entry here first: definition, formula, caveats and the reference query.
-2. Change every consumer named under *Reconciles with* in the same commit.
-3. Add a line to `CHANGELOG.md` saying which KPI changed and why; a KPI that changes
+1. Change the metric in `src/lakehouse/metrics.py` (its base query or value
+   expression), then run `lakehouse docs kpis` to regenerate the reference query here.
+2. Update the prose of the entry: definition, formula and caveats.
+3. Change every consumer named under *Reconciles with* in the same commit.
+4. Add a line to `CHANGELOG.md` saying which KPI changed and why; a KPI that changes
    meaning silently breaks every comparison with past reports.
-4. A new KPI needs every field above, a row in the index and a query that the tests can
-   run. Prefer a new id over changing the meaning of an existing one.
+5. A new KPI needs a `Metric`, an entry here with every field above, and tests with
+   known answers. Prefer a new id over changing the meaning of an existing one.

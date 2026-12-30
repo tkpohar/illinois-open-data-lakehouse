@@ -33,8 +33,10 @@ it in Jupyter.
 
 ## One source of numbers
 
-The dashboard runs the four analysis notebooks and draws their results; it has no SQL of
-its own. A number on the dashboard is therefore always the number in the matching report
+The dashboard has no SQL of its own. The headline tiles are KPIs from the
+[metrics layer](metrics.md), so they are the numbers `lakehouse metrics` prints. The
+charts and tables come from the four analysis notebooks, so they are always the numbers
+in the matching report
 ([crime trends](analysis-crime-trends.md), [311 response](analysis-311-response.md),
 [taxi demand](analysis-taxi-demand.md), [311 vs crime](analysis-311-vs-crime.md)), and a
 fix to a notebook fixes both. The notebooks run with their defaults, except the 311
@@ -46,14 +48,15 @@ writes, and never changes the lakehouse.
 
 ## What is on the page
 
-The tiles and charts are defined as KPIs in [KPI definitions](kpis.md): crimes
-(`crimes`), 311 requests (`service_requests` plus duplicates), open requests
-(`sr_open_requests`), the two 311 rates (`sr_on_time_pct`, and the completed-only rate
-next to it) and taxi trips (`taxi_trips`).
+The headline tiles are KPIs from the [semantic metrics layer](metrics.md), defined in
+[KPI definitions](kpis.md): crimes and crimes per day (`crimes`, `crimes_per_day`), 311
+requests, open requests and the on-time rate (`service_requests`, `sr_open_requests`,
+`sr_on_time_pct`), and taxi trips, trips per day and the median fare (`taxi_trips`,
+`taxi_trips_per_day`, `taxi_median_fare`). The charts come from the notebooks.
 
 | Section | Shows | From |
 |---|---|---|
-| Tiles | crimes, 311 requests (open, duplicates), taxi trips (days, taxis) | each notebook's `coverage` cell |
+| Tiles | crimes, 311 requests (open, on time), taxi trips (per day, median fare) | the metrics layer (`lakehouse.metrics`) |
 | Tiles | last pipeline run: status, finish time, duration, trigger | `ops.pipeline_runs` ([run history](run-history.md)) |
 | Tiles | data-quality checks: failing, warning or all passing | latest result per check in `quality.results` ([results](dq-results.md)) |
 | Crime | crimes per month (bar chart), busiest areas, areas with a clear change | `crime-trends`: `monthly`, `top_areas`, `period_change` |
