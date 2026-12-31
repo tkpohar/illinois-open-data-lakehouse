@@ -55,9 +55,10 @@ These hold for every KPI unless its entry says otherwise.
 - **Rounding is for display only.** Queries return unrounded values. Percentages and
   hours are shown with one decimal, money with two, counts as whole numbers. Round once,
   at the end: half away from zero, as SQL `round` does.
-- **Unknown members count.** Rows whose location, date or type is unknown (the `-1`
-  members of the dimensions) are included in citywide totals and excluded only from
-  breakdowns by that dimension. The notebooks report how many there are.
+- **Unknown members count.** Rows whose location, date or type is unknown (key -1 in
+  the dimensions, 0 for `location_key`) are included in citywide totals, and appear as
+  an `Unknown` member when a KPI is broken down by that dimension, so the members add up
+  to the total. The notebooks report how many there are.
 - **Duplicates are not demand.** A 311 duplicate is a further call about a problem
   already reported. It is excluded from every 311 KPI except `sr_duplicate_rate_pct`,
   which measures duplicates, and the compatibility rate `sr_resolved_on_time_pct`.

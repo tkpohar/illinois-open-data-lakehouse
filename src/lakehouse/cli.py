@@ -232,12 +232,13 @@ def build_parser() -> argparse.ArgumentParser:
     dq.add_argument("--record", action="store_true", help="Store results in quality.results")
 
     docs = sub.add_parser("docs", help="Generate documentation from code")
-    docs.add_argument("what", choices=["dictionary", "erd", "kpis"],
+    docs.add_argument("what", choices=["dictionary", "erd", "kpis", "catalog"],
                       help="dictionary: silver data dictionary; erd: gold star-schema ERD; "
-                      "kpis: the index and reference queries of docs/kpis.md")
+                      "kpis: the index and reference queries of docs/kpis.md; "
+                      "catalog: the data catalog")
     docs.add_argument("--out", default=None,
                       help="Output path (default: docs/data-dictionary.md, "
-                      "docs/star-schema.md or docs/kpis.md)")
+                      "docs/star-schema.md, docs/kpis.md or docs/catalog.md)")
     docs.add_argument(
         "--check", action="store_true", help="Exit 1 if the file is stale instead of writing"
     )
@@ -352,6 +353,17 @@ def build_parser() -> argparse.ArgumentParser:
                 ana.add_argument("--" + prm.name.replace("_", "-"), type=int, default=None,
                                  dest=prm.name, help=f"{prm.help} (default: {prm.default})")
 
+    cat = sub.add_parser("catalog", help="The data catalog of a database: every table "
+                         "with its description, row count, lineage and columns")
+    cat.add_argument("table", nargs="?", help="Show one table in detail (schema.table)")
+    cat.add_argument("--db", default=str(DEFAULT_DB))
+    cat.add_argument("--layer", choices=["bronze", "reference", "silver", "gold", "ops",
+                                         "quality"], help="Only this layer")
+    cat.add_argument("--json", action="store_true", help="Print the catalog as JSON")
+    cat.add_argument("--comment", action="store_true",
+                     help="Store the descriptions in the database as table and column "
+                     "comments (opens it for writing)")
+
     met = sub.add_parser("metrics", help="KPIs from the semantic metrics layer, for a "
                          "period and broken down by dimensions (see docs/kpis.md)")
     met.add_argument("metric", nargs="*", help="Metric ids (default: every metric that "
@@ -441,6 +453,8 @@ def main(argv: list[str] | None = None) -> int:
         return _dashboard(args)
     if args.command == "metrics":
         return _metrics(args)
+    if args.command == "catalog":
+        return _catalog(args)
     sources = load_sources(profile.sources_path()) if profile and profile.sources_file \
         else load_sources()
 
@@ -657,6 +671,8 @@ def main(argv: list[str] | None = None) -> int:
             from lakehouse.gold import erd as generator
         elif args.what == "kpis":
             from lakehouse import metrics as generator
+        elif args.what == "catalog":
+            from lakehouse import catalog as generator
         else:
             from lakehouse.silver import dictionary as generator
 
@@ -1090,6 +1106,72 @@ def _iso_date(text: str):
         return date.fromisoformat(text)
     except ValueError:
         raise argparse.ArgumentTypeError(f"not a date (YYYY-MM-DD): {text!r}") from None
+
+
+def _catalog(args: argparse.Namespace) -> int:
+    import json
+    from pathlib import Path
+
+    import duckdb
+
+    from lakehouse import catalog
+
+    if not Path(args.db).exists():
+        log.error("No database at %s; run `lakehouse run` first", args.db)
+        return 1
+    entries = catalog.collect()
+    if args.table and args.table not in {e.name for e in entries}:
+        log.error("%s is not in the catalog; see `lakehouse catalog`", args.table)
+        return 2
+    con = duckdb.connect(args.db, read_only=not args.comment)
+    try:
+        state = catalog.live(con, entries)
+        written = catalog.apply_comments(con, state.present) if args.comment else 0
+    finally:
+        con.close()
+    for name in state.uncatalogued:
+        log.warning("%s is in the database but not in the catalog", name,
+                    extra={"table": name})
+    shown = [e for e in state.present
+             if (not args.layer or e.layer == args.layer)
+             and (not args.table or e.name == args.table)]
+    if args.table and not shown:
+        log.error("%s is not built in %s", args.table, args.db)
+        return 1
+    if args.json:
+        payload = {"tables": [catalog.to_dict(e) for e in shown],
+                   "missing": state.missing, "uncatalogued": state.uncatalogued}
+        if args.comment:
+            payload["comments_written"] = written
+        print(json.dumps(payload, indent=2, default=str))
+        return 0
+    if args.table:
+        e = shown[0]
+        print(f"{e.name} ({e.kind}, {e.rows:,} rows)\n{e.description}\n")
+        for label, value in (
+                ("Grain", ", ".join(e.grain)), ("Comes from", e.origin),
+                ("Built from", ", ".join(e.upstream)),
+                ("Keys into", ", ".join(f"{c} -> {t}" for c, t in e.references)),
+                ("Feeds", ", ".join(sorted(e.downstream))),
+                ("Checks", str(e.checks) if e.checks else ""),
+                ("KPIs", ", ".join(e.kpis)), ("Docs", e.doc and f"docs/{e.doc}")):
+            if value:
+                print(f"{label + ':':<12} {value}")
+        print()
+        width = max(len(c.name) for c in e.columns)
+        types = max(len(c.type) for c in e.columns)
+        for c in e.columns:
+            print(f"  {c.name:<{width}}  {c.type:<{types}}  {c.description}")
+        return 0
+    width = max((len(e.name) for e in shown), default=0)
+    for e in shown:
+        desc = e.description if len(e.description) <= 70 else e.description[:69] + "…"
+        print(f"{e.name:<{width}}  {e.rows:>10,}  {desc}")
+    if state.missing and not args.layer:
+        print(f"\nNot built yet: {', '.join(state.missing)}")
+    if args.comment:
+        print(f"\nwrote {written} comments")
+    return 0
 
 
 def _metrics(args: argparse.Namespace) -> int:

@@ -71,7 +71,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 55. Streamlit (or static HTML) dashboard
 - [x] 56. KPI definitions document (metric layer)
 - [x] 57. Semantic metrics module (one definition, many consumers)
-- [ ] 58. Data catalog page generated from table metadata
+- [x] 58. Data catalog page generated from table metadata
 - [ ] 59. Data governance: PII review & retention policy doc
 - [ ] 60. Final write-up: architecture, findings, lessons learned
 

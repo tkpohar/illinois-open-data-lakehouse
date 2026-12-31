@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-31 — Milestone 58: Data catalog page generated from table metadata
+- New `lakehouse.catalog` and generated `docs/catalog.md`: all 38 tables and views
+  (425 columns) of every layer, with description, grain, origin, the tables each is
+  built from and feeds, foreign keys, data-quality check count, KPIs and doc page, plus
+  a Mermaid lineage diagram from the sources to gold.
+- Shape comes from building the lakehouse from the fixtures in memory; lineage is
+  recorded from the SQL the reference, silver and gold builders run (and view
+  definitions); grain from each table's `unique` expectation; KPIs from the metrics
+  layer.
+- Descriptions are complete by construction: silver columns from the data dictionary,
+  gold columns copied from silver keep the silver text, the rest from a glossary in
+  `lakehouse.catalog`. A missing description, or one for a table or column that no
+  longer exists, fails the build.
+- `lakehouse docs catalog [--check]` (checked in CI) and `lakehouse catalog [TABLE]
+  [--db] [--layer] [--json] [--comment]`: the catalog of a live database with row
+  counts, tables not built yet and tables not catalogued; `--comment` writes the
+  descriptions as DuckDB table and column comments.
+- `docs/kpis.md`: corrected the unknown-member convention (location key 0, others -1;
+  unknowns appear as an `Unknown` member in breakdowns, as the metrics layer does).
+- Tests: `tests/test_catalog.py`.
+
 ## 2026-12-30 — Milestone 57: Semantic metrics module
 - New `lakehouse.metrics`: the 18 KPIs of `docs/kpis.md` defined once each, as a base
   query (one row per grain, a `day` column, named dimensions) and one aggregate value

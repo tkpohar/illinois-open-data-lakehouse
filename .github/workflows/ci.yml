@@ -24,6 +24,8 @@ jobs:
         run: lakehouse docs erd --check
       - name: KPI reference queries are up to date
         run: lakehouse docs kpis --check
+      - name: Data catalog is up to date
+        run: lakehouse docs catalog --check
       - name: Analysis notebooks are up to date
         run: |
           lakehouse analysis crime-trends --ipynb notebooks/crime_trends_by_community_area.ipynb --check
