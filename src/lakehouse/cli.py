@@ -232,13 +232,15 @@ def build_parser() -> argparse.ArgumentParser:
     dq.add_argument("--record", action="store_true", help="Store results in quality.results")
 
     docs = sub.add_parser("docs", help="Generate documentation from code")
-    docs.add_argument("what", choices=["dictionary", "erd", "kpis", "catalog"],
+    docs.add_argument("what", choices=["dictionary", "erd", "kpis", "catalog", "governance"],
                       help="dictionary: silver data dictionary; erd: gold star-schema ERD; "
                       "kpis: the index and reference queries of docs/kpis.md; "
-                      "catalog: the data catalog")
+                      "catalog: the data catalog; governance: the generated tables of "
+                      "docs/governance.md")
     docs.add_argument("--out", default=None,
                       help="Output path (default: docs/data-dictionary.md, "
-                      "docs/star-schema.md, docs/kpis.md or docs/catalog.md)")
+                      "docs/star-schema.md, docs/kpis.md, docs/catalog.md or "
+                      "docs/governance.md)")
     docs.add_argument(
         "--check", action="store_true", help="Exit 1 if the file is stale instead of writing"
     )
@@ -353,6 +355,32 @@ def build_parser() -> argparse.ArgumentParser:
                 ana.add_argument("--" + prm.name.replace("_", "-"), type=int, default=None,
                                  dest=prm.name, help=f"{prm.help} (default: {prm.default})")
 
+    gov = sub.add_parser("governance", help="Personal-data review, content scan, retention "
+                         "and takedowns (docs/governance.md)")
+    gov_sub = gov.add_subparsers(dest="action", required=True)
+    g = gov_sub.add_parser("review", help="Fail when a source field or a risky-looking "
+                           "column has no sensitivity class")
+    g.add_argument("--db", default=str(DEFAULT_DB))
+    g.add_argument("--json", action="store_true")
+    g = gov_sub.add_parser("scan", help="Look for e-mail addresses, phone numbers and SSNs "
+                           "in text columns (reports where, never the values)")
+    g.add_argument("--db", default=str(DEFAULT_DB))
+    g.add_argument("--json", action="store_true")
+    g = gov_sub.add_parser("retention", help="Show (or --apply) what the retention policy "
+                           "deletes")
+    g.add_argument("--db", default=str(DEFAULT_DB))
+    g.add_argument("--as-of", type=_parse_date, default=None,
+                   help="Evaluate the policy on this date (YYYY-MM-DD; default: now)")
+    g.add_argument("--apply", action="store_true", help="Delete the expired rows")
+    g.add_argument("--json", action="store_true")
+    g = gov_sub.add_parser("forget", help="Delete every stored version of records "
+                           "(takedowns); then rebuild with `lakehouse silver "
+                           "--full-refresh` and `lakehouse gold all`")
+    g.add_argument("source")
+    g.add_argument("keys", nargs="+", metavar="KEY")
+    g.add_argument("--db", default=str(DEFAULT_DB))
+    g.add_argument("--apply", action="store_true", help="Delete them")
+
     cat = sub.add_parser("catalog", help="The data catalog of a database: every table "
                          "with its description, row count, lineage and columns")
     cat.add_argument("table", nargs="?", help="Show one table in detail (schema.table)")
@@ -457,6 +485,8 @@ def main(argv: list[str] | None = None) -> int:
         return _catalog(args)
     sources = load_sources(profile.sources_path()) if profile and profile.sources_file \
         else load_sources()
+    if args.command == "governance":
+        return _governance(args, sources)
 
     if args.command == "sources":
         for name, src in sources.items():
@@ -673,6 +703,8 @@ def main(argv: list[str] | None = None) -> int:
             from lakehouse import metrics as generator
         elif args.what == "catalog":
             from lakehouse import catalog as generator
+        elif args.what == "governance":
+            from lakehouse import governance as generator
         else:
             from lakehouse.silver import dictionary as generator
 
@@ -1106,6 +1138,97 @@ def _iso_date(text: str):
         return date.fromisoformat(text)
     except ValueError:
         raise argparse.ArgumentTypeError(f"not a date (YYYY-MM-DD): {text!r}") from None
+
+
+def _parse_date(text: str):
+    from datetime import datetime
+
+    try:
+        return datetime.strptime(text, "%Y-%m-%d")
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"not a date (YYYY-MM-DD): {text}") from exc
+
+
+def _governance(args: argparse.Namespace, sources: dict) -> int:
+    import json
+    from datetime import datetime, timezone
+    from pathlib import Path
+
+    import duckdb
+
+    from lakehouse import catalog, governance
+
+    if not Path(args.db).exists():
+        log.error("No database at %s; run `lakehouse run` first", args.db)
+        return 1
+    writes = args.action in ("retention", "forget") and args.apply
+    con = duckdb.connect(args.db, read_only=not writes)
+    try:
+        if args.action == "review":
+            entries = catalog.collect()
+            fields = governance.unreviewed_fields(con)
+            columns = governance.unreviewed_columns(entries)
+            if args.json:
+                print(json.dumps({"unreviewed_fields": fields,
+                                  "unreviewed_columns": columns}, indent=2))
+            else:
+                for source, names in fields.items():
+                    print(f"{source}: unreviewed fields {', '.join(names)}")
+                for name in columns:
+                    print(f"{name}: risky-looking column without a class")
+                if not fields and not columns:
+                    print("every source field and column is classified")
+            return 1 if fields or columns else 0
+        if args.action == "scan":
+            findings = governance.scan(con)
+            if args.json:
+                print(json.dumps([f.__dict__ for f in findings], indent=2))
+            elif findings:
+                for f in findings:
+                    print(f"{f.table}.{f.column}: {f.rows} rows look like {f.pattern} "
+                          f"(e.g. {', '.join(f.keys)})")
+            else:
+                print("no e-mail addresses, phone numbers or SSNs found")
+            return 1 if findings else 0
+        if args.action == "retention":
+            as_of = args.as_of or datetime.now(timezone.utc).replace(tzinfo=None)
+            if args.apply:
+                actions = governance.apply(con, as_of)
+                fields = {}
+            else:
+                actions = governance.plan(con, as_of)
+                fields = governance.minimise(con)
+            if args.json:
+                print(json.dumps({"as_of": as_of.isoformat(), "applied": args.apply,
+                                  "tables": [{**a.__dict__, "cutoff": str(a.cutoff)}
+                                             for a in actions],
+                                  "payloads_to_minimise": fields}, indent=2))
+                return 0
+            verb = "deleted" if args.apply else "to delete"
+            for a in actions:
+                rows = "row" if a.rows == 1 else "rows"
+                print(f"{a.table:<32} {a.rows:>8,} {rows} {verb} (older than "
+                      f"{a.cutoff:%Y-%m-%d})")
+            for source, n in fields.items():
+                if n:
+                    print(f"bronze.{source}: {n:,} payloads hold fields that are never "
+                          "stored; --apply removes them")
+            if not args.apply:
+                print("dry run; --apply deletes")
+            return 0
+        if args.source not in sources:
+            log.error("Unknown source '%s'. Try: %s", args.source, ", ".join(sources))
+            return 2
+        n = governance.forget(con, args.source, args.keys, apply=args.apply)
+        if args.apply:
+            print(f"deleted {n} stored versions from bronze.{args.source}; run "
+                  "`lakehouse silver --full-refresh` and `lakehouse gold all` to remove "
+                  "them from silver and gold")
+        else:
+            print(f"{n} stored versions in bronze.{args.source}; --apply deletes them")
+        return 0
+    finally:
+        con.close()
 
 
 def _catalog(args: argparse.Namespace) -> int:

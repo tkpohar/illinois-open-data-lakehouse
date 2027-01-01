@@ -65,6 +65,12 @@ jobs:
       - name: Dashboard
         if: always()
         run: lakehouse dashboard --db pipeline.duckdb --out dashboard.html
+      - name: Every source field and column has a sensitivity class
+        if: always()
+        run: lakehouse governance review --db pipeline.duckdb
+      - name: No personal data in text columns
+        if: always()
+        run: lakehouse governance scan --db pipeline.duckdb
       - uses: actions/upload-artifact@v4
         if: always()
         with:

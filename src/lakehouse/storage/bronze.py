@@ -1,6 +1,8 @@
 """Bronze layer: raw records landed in DuckDB with ingestion metadata.
 
-Bronze is append-only: every version of a record that the source ever returned is kept.
+Bronze is append-only: every version of a record that the source returned is kept, minus
+the fields the governance policy never stores (personal data; see ``docs/governance.md``),
+until the retention policy expires superseded versions.
 For each source a view ``bronze.<source>__latest`` exposes exactly one row per key, the
 latest version (see ``docs/bronze-dedupe.md``). ``BronzeStore.compact`` optionally
 rewrites the table to drop superseded versions.
@@ -24,6 +26,7 @@ from typing import Any
 import duckdb
 
 from lakehouse.drift import DriftReport, compare
+from lakehouse.governance import strip
 from lakehouse.logging_setup import get_run_id
 from lakehouse.schema import SchemaInferrer, SchemaSnapshot
 
@@ -50,6 +53,24 @@ class DedupeStats:
     @property
     def duplicates(self) -> int:
         return self.rows - self.keys
+
+
+def _incremental_column(con: duckdb.DuckDBPyConnection, source: str) -> str | None:
+    row = con.execute(
+        "SELECT incremental_column FROM bronze._sources WHERE source = ?", [source]
+    ).fetchone()
+    return row[0] if row else None
+
+
+def latest_order_by(con: duckdb.DuckDBPyConnection, source: str) -> str:
+    """ORDER BY terms putting the newest version of a record first: incremental column,
+    then ingest time, then batch order."""
+    terms = []
+    inc = _incremental_column(con, source)
+    if inc:
+        terms.append(f"payload->>{_sql_literal(inc)} DESC NULLS LAST")
+    terms += ["ingested_at DESC NULLS LAST", "ingest_seq DESC NULLS LAST"]
+    return ", ".join(terms)
 
 
 def _sql_literal(value: str) -> str:
@@ -156,19 +177,10 @@ class BronzeStore:
         )
 
     def _incremental_column(self, source: str) -> str | None:
-        row = self.con.execute(
-            "SELECT incremental_column FROM bronze._sources WHERE source = ?", [source]
-        ).fetchone()
-        return row[0] if row else None
+        return _incremental_column(self.con, source)
 
     def _latest_order_by(self, source: str) -> str:
-        """Newest version first: incremental column, then ingest time, then batch order."""
-        terms = []
-        inc = self._incremental_column(source)
-        if inc:
-            terms.append(f"payload->>{_sql_literal(inc)} DESC NULLS LAST")
-        terms += ["ingested_at DESC NULLS LAST", "ingest_seq DESC NULLS LAST"]
-        return ", ".join(terms)
+        return latest_order_by(self.con, source)
 
     def _latest_select(self, source: str) -> str:
         return (
@@ -212,6 +224,7 @@ class BronzeStore:
         rows, watermark = [], None
         inferrer = SchemaInferrer(source)
         for seq, rec in enumerate(records):
+            rec = strip(source, rec)  # personal and excluded fields are never stored
             inferrer.observe(rec)
             rows.append((str(rec.get(primary_key)), json.dumps(rec), started, run_id, seq))
             if incremental_column and rec.get(incremental_column):

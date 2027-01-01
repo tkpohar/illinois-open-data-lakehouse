@@ -66,7 +66,7 @@ def test_triggers_permissions_and_concurrency(wf):
 def test_every_lakehouse_command_parses(wf):
     parser = cli.build_parser()
     commands = lakehouse_commands(wf)
-    assert len(commands) == 9
+    assert len(commands) == 11
     for argv in commands:
         parser.parse_args(argv)  # raises SystemExit on a bad flag
 

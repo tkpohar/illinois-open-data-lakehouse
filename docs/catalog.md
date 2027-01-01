@@ -158,13 +158,13 @@ flowchart LR
 - **Feeds:** [`bronze.chicago_311_requests__latest`](#bronzechicago_311_requests__latest)
 - **Documentation:** [sources.md](sources.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `record_key` | VARCHAR | Primary key of the record in its source (as text). |
-| `payload` | JSON | The record exactly as the API returned it (JSON). |
-| `ingested_at` | TIMESTAMP | When this version of the record was ingested (UTC). |
-| `run_id` | VARCHAR | Id of the ingestion or pipeline run that wrote the row. |
-| `ingest_seq` | BIGINT | Order of the record within its ingestion run. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `record_key` | VARCHAR | identifier | Primary key of the record in its source (as text). |
+| `payload` | JSON | location | The record exactly as the API returned it (JSON). |
+| `ingested_at` | TIMESTAMP | operational | When this version of the record was ingested (UTC). |
+| `run_id` | VARCHAR | operational | Id of the ingestion or pipeline run that wrote the row. |
+| `ingest_seq` | BIGINT | operational | Order of the record within its ingestion run. |
 
 ### bronze.chicago_311_requests__latest
 
@@ -176,13 +176,13 @@ The latest version of each record in `bronze.chicago_311_requests`.
 - **Feeds:** [`silver.service_requests`](#silverservice_requests)
 - **Documentation:** [sources.md](sources.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `record_key` | VARCHAR | Primary key of the record in its source (as text). |
-| `payload` | JSON | The record exactly as the API returned it (JSON). |
-| `ingested_at` | TIMESTAMP | When this version of the record was ingested (UTC). |
-| `run_id` | VARCHAR | Id of the ingestion or pipeline run that wrote the row. |
-| `ingest_seq` | BIGINT | Order of the record within its ingestion run. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `record_key` | VARCHAR | identifier | Primary key of the record in its source (as text). |
+| `payload` | JSON | location | The record exactly as the API returned it (JSON). |
+| `ingested_at` | TIMESTAMP | operational | When this version of the record was ingested (UTC). |
+| `run_id` | VARCHAR | operational | Id of the ingestion or pipeline run that wrote the row. |
+| `ingest_seq` | BIGINT | operational | Order of the record within its ingestion run. |
 
 ### bronze.chicago_crimes
 
@@ -194,13 +194,13 @@ Crimes - 2001 to Present, as ingested. One row per record per ingestion run: a r
 - **Feeds:** [`bronze.chicago_crimes__latest`](#bronzechicago_crimes__latest)
 - **Documentation:** [sources.md](sources.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `record_key` | VARCHAR | Primary key of the record in its source (as text). |
-| `payload` | JSON | The record exactly as the API returned it (JSON). |
-| `ingested_at` | TIMESTAMP | When this version of the record was ingested (UTC). |
-| `run_id` | VARCHAR | Id of the ingestion or pipeline run that wrote the row. |
-| `ingest_seq` | BIGINT | Order of the record within its ingestion run. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `record_key` | VARCHAR | identifier | Primary key of the record in its source (as text). |
+| `payload` | JSON | location | The record exactly as the API returned it (JSON). |
+| `ingested_at` | TIMESTAMP | operational | When this version of the record was ingested (UTC). |
+| `run_id` | VARCHAR | operational | Id of the ingestion or pipeline run that wrote the row. |
+| `ingest_seq` | BIGINT | operational | Order of the record within its ingestion run. |
 
 ### bronze.chicago_crimes__latest
 
@@ -212,13 +212,13 @@ The latest version of each record in `bronze.chicago_crimes`.
 - **Feeds:** [`silver.crimes`](#silvercrimes)
 - **Documentation:** [sources.md](sources.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `record_key` | VARCHAR | Primary key of the record in its source (as text). |
-| `payload` | JSON | The record exactly as the API returned it (JSON). |
-| `ingested_at` | TIMESTAMP | When this version of the record was ingested (UTC). |
-| `run_id` | VARCHAR | Id of the ingestion or pipeline run that wrote the row. |
-| `ingest_seq` | BIGINT | Order of the record within its ingestion run. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `record_key` | VARCHAR | identifier | Primary key of the record in its source (as text). |
+| `payload` | JSON | location | The record exactly as the API returned it (JSON). |
+| `ingested_at` | TIMESTAMP | operational | When this version of the record was ingested (UTC). |
+| `run_id` | VARCHAR | operational | Id of the ingestion or pipeline run that wrote the row. |
+| `ingest_seq` | BIGINT | operational | Order of the record within its ingestion run. |
 
 ### bronze.chicago_taxi_trips
 
@@ -230,13 +230,13 @@ Taxi Trips (2013-2023), as ingested. One row per record per ingestion run: a rec
 - **Feeds:** [`bronze.chicago_taxi_trips__latest`](#bronzechicago_taxi_trips__latest)
 - **Documentation:** [sources.md](sources.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `record_key` | VARCHAR | Primary key of the record in its source (as text). |
-| `payload` | JSON | The record exactly as the API returned it (JSON). |
-| `ingested_at` | TIMESTAMP | When this version of the record was ingested (UTC). |
-| `run_id` | VARCHAR | Id of the ingestion or pipeline run that wrote the row. |
-| `ingest_seq` | BIGINT | Order of the record within its ingestion run. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `record_key` | VARCHAR | identifier | Primary key of the record in its source (as text). |
+| `payload` | JSON | location | The record exactly as the API returned it (JSON). |
+| `ingested_at` | TIMESTAMP | operational | When this version of the record was ingested (UTC). |
+| `run_id` | VARCHAR | operational | Id of the ingestion or pipeline run that wrote the row. |
+| `ingest_seq` | BIGINT | operational | Order of the record within its ingestion run. |
 
 ### bronze.chicago_taxi_trips__latest
 
@@ -248,13 +248,13 @@ The latest version of each record in `bronze.chicago_taxi_trips`.
 - **Feeds:** [`silver.taxi_trips`](#silvertaxi_trips)
 - **Documentation:** [sources.md](sources.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `record_key` | VARCHAR | Primary key of the record in its source (as text). |
-| `payload` | JSON | The record exactly as the API returned it (JSON). |
-| `ingested_at` | TIMESTAMP | When this version of the record was ingested (UTC). |
-| `run_id` | VARCHAR | Id of the ingestion or pipeline run that wrote the row. |
-| `ingest_seq` | BIGINT | Order of the record within its ingestion run. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `record_key` | VARCHAR | identifier | Primary key of the record in its source (as text). |
+| `payload` | JSON | location | The record exactly as the API returned it (JSON). |
+| `ingested_at` | TIMESTAMP | operational | When this version of the record was ingested (UTC). |
+| `run_id` | VARCHAR | operational | Id of the ingestion or pipeline run that wrote the row. |
+| `ingest_seq` | BIGINT | operational | Order of the record within its ingestion run. |
 
 ### bronze.illinois_urbana_arrests
 
@@ -266,13 +266,13 @@ City of Urbana Police Arrests (data.illinois.gov, up to 2023), as ingested. One 
 - **Feeds:** [`bronze.illinois_urbana_arrests__latest`](#bronzeillinois_urbana_arrests__latest)
 - **Documentation:** [sources.md](sources.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `record_key` | VARCHAR | Primary key of the record in its source (as text). |
-| `payload` | JSON | The record exactly as the API returned it (JSON). |
-| `ingested_at` | TIMESTAMP | When this version of the record was ingested (UTC). |
-| `run_id` | VARCHAR | Id of the ingestion or pipeline run that wrote the row. |
-| `ingest_seq` | BIGINT | Order of the record within its ingestion run. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `record_key` | VARCHAR | identifier | Primary key of the record in its source (as text). |
+| `payload` | JSON | identifier | The record exactly as the API returned it (JSON). |
+| `ingested_at` | TIMESTAMP | operational | When this version of the record was ingested (UTC). |
+| `run_id` | VARCHAR | operational | Id of the ingestion or pipeline run that wrote the row. |
+| `ingest_seq` | BIGINT | operational | Order of the record within its ingestion run. |
 
 ### bronze.illinois_urbana_arrests__latest
 
@@ -283,13 +283,13 @@ The latest version of each record in `bronze.illinois_urbana_arrests`.
 - **Built from:** [`bronze.illinois_urbana_arrests`](#bronzeillinois_urbana_arrests)
 - **Documentation:** [sources.md](sources.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `record_key` | VARCHAR | Primary key of the record in its source (as text). |
-| `payload` | JSON | The record exactly as the API returned it (JSON). |
-| `ingested_at` | TIMESTAMP | When this version of the record was ingested (UTC). |
-| `run_id` | VARCHAR | Id of the ingestion or pipeline run that wrote the row. |
-| `ingest_seq` | BIGINT | Order of the record within its ingestion run. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `record_key` | VARCHAR | identifier | Primary key of the record in its source (as text). |
+| `payload` | JSON | identifier | The record exactly as the API returned it (JSON). |
+| `ingested_at` | TIMESTAMP | operational | When this version of the record was ingested (UTC). |
+| `run_id` | VARCHAR | operational | Id of the ingestion or pipeline run that wrote the row. |
+| `ingest_seq` | BIGINT | operational | Order of the record within its ingestion run. |
 
 ### bronze._ingestion_log
 
@@ -299,18 +299,18 @@ One row per ingestion run of a source: records fetched, watermark reached and AP
 - **Grain:** one row per `source`, `run_id`
 - **Documentation:** [status.md](status.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `source` | VARCHAR | Source name, as in `config/sources.yaml`. |
-| `run_started` | TIMESTAMP | When the ingestion run started (UTC). |
-| `run_finished` | TIMESTAMP | When the ingestion run finished (UTC). |
-| `records` | BIGINT | Records fetched by the run. |
-| `watermark` | VARCHAR | Highest value of the incremental column seen so far. |
-| `run_id` | VARCHAR | Id of the ingestion or pipeline run that wrote the row. |
-| `api_requests` | BIGINT | HTTP requests made to the API. |
-| `api_retries` | BIGINT | Requests retried after an error or a rate limit. |
-| `rate_limited` | BIGINT | Requests refused with HTTP 429. |
-| `waited_s` | DOUBLE | Seconds spent waiting for rate limits. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `source` | VARCHAR | operational | Source name, as in `config/sources.yaml`. |
+| `run_started` | TIMESTAMP | operational | When the ingestion run started (UTC). |
+| `run_finished` | TIMESTAMP | operational | When the ingestion run finished (UTC). |
+| `records` | BIGINT | operational | Records fetched by the run. |
+| `watermark` | VARCHAR | operational | Highest value of the incremental column seen so far. |
+| `run_id` | VARCHAR | operational | Id of the ingestion or pipeline run that wrote the row. |
+| `api_requests` | BIGINT | operational | HTTP requests made to the API. |
+| `api_retries` | BIGINT | operational | Requests retried after an error or a rate limit. |
+| `rate_limited` | BIGINT | operational | Requests refused with HTTP 429. |
+| `waited_s` | DOUBLE | operational | Seconds spent waiting for rate limits. |
 
 ### bronze._schema_drift
 
@@ -319,17 +319,17 @@ Field-level differences between two schema snapshots of a source.
 - **Kind:** table
 - **Documentation:** [schema-drift.md](schema-drift.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `source` | VARCHAR | Source name, as in `config/sources.yaml`. |
-| `old_run_id` | VARCHAR | Run of the earlier snapshot. |
-| `new_run_id` | VARCHAR | Run of the later snapshot. |
-| `detected_at` | TIMESTAMP | When the difference was detected (UTC). |
-| `field` | VARCHAR | Source field that changed. |
-| `kind` | VARCHAR | added, removed or type_changed. |
-| `severity` | VARCHAR | info, warning or breaking. |
-| `old_type` | VARCHAR | Type in the earlier snapshot. |
-| `new_type` | VARCHAR | Type in the later snapshot. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `source` | VARCHAR | operational | Source name, as in `config/sources.yaml`. |
+| `old_run_id` | VARCHAR | operational | Run of the earlier snapshot. |
+| `new_run_id` | VARCHAR | operational | Run of the later snapshot. |
+| `detected_at` | TIMESTAMP | operational | When the difference was detected (UTC). |
+| `field` | VARCHAR | operational | Source field that changed. |
+| `kind` | VARCHAR | operational | added, removed or type_changed. |
+| `severity` | VARCHAR | operational | info, warning or breaking. |
+| `old_type` | VARCHAR | operational | Type in the earlier snapshot. |
+| `new_type` | VARCHAR | operational | Type in the later snapshot. |
 
 ### bronze._schema_snapshots
 
@@ -339,15 +339,15 @@ The inferred schema of each source at each ingestion run.
 - **Grain:** one row per `source`, `run_id`
 - **Documentation:** [schema-snapshots.md](schema-snapshots.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `source` | VARCHAR | Source name, as in `config/sources.yaml`. |
-| `run_id` | VARCHAR | Id of the ingestion or pipeline run that wrote the row. |
-| `captured_at` | TIMESTAMP | When the snapshot was taken (UTC). |
-| `record_count` | BIGINT | Records the schema was inferred from. |
-| `field_count` | INTEGER | Fields in the schema. |
-| `fingerprint` | VARCHAR | Hash of the schema, to spot changes quickly. |
-| `schema` | JSON | Field names and inferred types (JSON). |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `source` | VARCHAR | operational | Source name, as in `config/sources.yaml`. |
+| `run_id` | VARCHAR | operational | Id of the ingestion or pipeline run that wrote the row. |
+| `captured_at` | TIMESTAMP | operational | When the snapshot was taken (UTC). |
+| `record_count` | BIGINT | operational | Records the schema was inferred from. |
+| `field_count` | INTEGER | operational | Fields in the schema. |
+| `fingerprint` | VARCHAR | operational | Hash of the schema, to spot changes quickly. |
+| `schema` | JSON | operational | Field names and inferred types (JSON). |
 
 ### bronze._sources
 
@@ -357,11 +357,11 @@ The primary key and incremental column each source was ingested with.
 - **Grain:** one row per `source`
 - **Documentation:** [sources.md](sources.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `source` | VARCHAR | Source name. |
-| `primary_key` | VARCHAR | Field used as the record key. |
-| `incremental_column` | VARCHAR | Field used to fetch only new or changed records. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `source` | VARCHAR | operational | Source name. |
+| `primary_key` | VARCHAR | operational | Field used as the record key. |
+| `incremental_column` | VARCHAR | operational | Field used to fetch only new or changed records. |
 
 ### reference.community_areas
 
@@ -374,10 +374,10 @@ Chicago's 77 community areas, from the seed file.
 - **Data-quality checks:** 5 ([data quality](data-quality.md))
 - **Documentation:** [reference-data.md](reference-data.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `community_area` | INTEGER | Community area number, 1 to 77. |
-| `name` | VARCHAR | Community area name. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `community_area` | INTEGER | public | Community area number, 1 to 77. |
+| `name` | VARCHAR | public | Community area name. |
 
 ### reference.community_areas_history
 
@@ -388,15 +388,15 @@ Every version of each community area (slowly changing dimension, type 2).
 - **Built from:** [`reference.community_areas`](#referencecommunity_areas)
 - **Documentation:** [scd2.md](scd2.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `community_area` | INTEGER | Community area number. |
-| `name` | VARCHAR | Community area name in this version. |
-| `valid_from` | TIMESTAMP | When this version became valid. |
-| `valid_to` | TIMESTAMP | When this version stopped being valid (NULL while current). |
-| `is_current` | BOOLEAN | The member still exists (placeholder name otherwise). |
-| `version` | INTEGER | Version number of the member, from 1. |
-| `row_hash` | VARCHAR | Hash of the tracked attributes, to detect changes. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `community_area` | INTEGER | public | Community area number. |
+| `name` | VARCHAR | public | Community area name in this version. |
+| `valid_from` | TIMESTAMP | public | When this version became valid. |
+| `valid_to` | TIMESTAMP | public | When this version stopped being valid (NULL while current). |
+| `is_current` | BOOLEAN | public | The member still exists (placeholder name otherwise). |
+| `version` | INTEGER | public | Version number of the member, from 1. |
+| `row_hash` | VARCHAR | public | Hash of the tracked attributes, to detect changes. |
 
 ### reference.police_districts
 
@@ -409,10 +409,10 @@ Chicago police districts, from the seed file.
 - **Data-quality checks:** 4 ([data quality](data-quality.md))
 - **Documentation:** [reference-data.md](reference-data.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `district` | INTEGER | Police district number. |
-| `name` | VARCHAR | Police district name. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `district` | INTEGER | public | Police district number. |
+| `name` | VARCHAR | public | Police district name. |
 
 ### reference.police_districts_history
 
@@ -423,15 +423,15 @@ Every version of each police district (slowly changing dimension, type 2).
 - **Built from:** [`reference.police_districts`](#referencepolice_districts)
 - **Documentation:** [scd2.md](scd2.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `district` | INTEGER | Police district number. |
-| `name` | VARCHAR | Police district name in this version. |
-| `valid_from` | TIMESTAMP | When this version became valid. |
-| `valid_to` | TIMESTAMP | When this version stopped being valid (NULL while current). |
-| `is_current` | BOOLEAN | The member still exists (placeholder name otherwise). |
-| `version` | INTEGER | Version number of the member, from 1. |
-| `row_hash` | VARCHAR | Hash of the tracked attributes, to detect changes. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `district` | INTEGER | public | Police district number. |
+| `name` | VARCHAR | public | Police district name in this version. |
+| `valid_from` | TIMESTAMP | public | When this version became valid. |
+| `valid_to` | TIMESTAMP | public | When this version stopped being valid (NULL while current). |
+| `is_current` | BOOLEAN | public | The member still exists (placeholder name otherwise). |
+| `version` | INTEGER | public | Version number of the member, from 1. |
+| `row_hash` | VARCHAR | public | Hash of the tracked attributes, to detect changes. |
 
 ### reference._seed_log
 
@@ -440,12 +440,12 @@ One row per load of a seed file, with its checksum, so an unchanged file is skip
 - **Kind:** table
 - **Documentation:** [reference-data.md](reference-data.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `seed` | VARCHAR | Seed name. |
-| `loaded_at` | TIMESTAMP | When the seed was loaded (UTC). |
-| `rows` | BIGINT | Rows in the seed file. |
-| `checksum` | VARCHAR | SHA-256 of the seed file. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `seed` | VARCHAR | operational | Seed name. |
+| `loaded_at` | TIMESTAMP | operational | When the seed was loaded (UTC). |
+| `rows` | BIGINT | operational | Rows in the seed file. |
+| `checksum` | VARCHAR | operational | SHA-256 of the seed file. |
 
 ### silver.crimes
 
@@ -459,36 +459,36 @@ Chicago crime incidents: one typed row per incident, latest version only.
 - **Data-quality checks:** 12 ([data quality](data-quality.md))
 - **Documentation:** [silver-crimes.md](silver-crimes.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `crime_id` | BIGINT | Unique crime record ID |
-| `case_number` | VARCHAR | CPD Records Division number |
-| `occurred_at` | TIMESTAMP | When the incident occurred (Chicago local time, no time zone) |
-| `updated_at` | TIMESTAMP | Last update on the portal |
-| `year` | BIGINT | Year of the incident |
-| `block` | VARCHAR | Partially redacted address block |
-| `iucr` | VARCHAR | Illinois Uniform Crime Reporting code |
-| `primary_type` | VARCHAR | Primary IUCR category |
-| `description` | VARCHAR | IUCR secondary description |
-| `location_description` | VARCHAR | Kind of location |
-| `arrest` | BOOLEAN | Whether an arrest was made |
-| `domestic` | BOOLEAN | Domestic-related incident |
-| `beat` | VARCHAR | Police beat |
-| `district` | BIGINT | Police district number |
-| `ward` | BIGINT | City Council ward |
-| `community_area` | BIGINT | Community area (1-77) |
-| `fbi_code` | VARCHAR | FBI NIBRS offense code |
-| `x_coordinate` | DOUBLE | State Plane Illinois East (feet) |
-| `y_coordinate` | DOUBLE | State Plane Illinois East (feet) |
-| `latitude` | DOUBLE | WGS84 latitude |
-| `longitude` | DOUBLE | WGS84 longitude |
-| `record_key` | VARCHAR | Bronze record key (the source primary key as text) |
-| `run_id` | VARCHAR | Ingestion run that landed this version of the record |
-| `ingested_at` | TIMESTAMP | When that version was ingested into bronze (UTC) |
-| `silver_built_at` | TIMESTAMP | When the silver build that wrote this row ran (UTC) |
-| `geo_status` | VARCHAR | Coordinate check: ok, missing, null_island, swapped, out_of_range or outside_chicago |
-| `latitude_clean` | DOUBLE | Usable latitude (swapped pairs corrected; NULL unless ok/swapped) |
-| `longitude_clean` | DOUBLE | Usable longitude (swapped pairs corrected; NULL unless ok/swapped) |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `crime_id` | BIGINT | identifier | Unique crime record ID |
+| `case_number` | VARCHAR | identifier | CPD Records Division number |
+| `occurred_at` | TIMESTAMP | public | When the incident occurred (Chicago local time, no time zone) |
+| `updated_at` | TIMESTAMP | public | Last update on the portal |
+| `year` | BIGINT | public | Year of the incident |
+| `block` | VARCHAR | location | Partially redacted address block |
+| `iucr` | VARCHAR | public | Illinois Uniform Crime Reporting code |
+| `primary_type` | VARCHAR | public | Primary IUCR category |
+| `description` | VARCHAR | public | IUCR secondary description |
+| `location_description` | VARCHAR | public | Kind of location |
+| `arrest` | BOOLEAN | public | Whether an arrest was made |
+| `domestic` | BOOLEAN | public | Domestic-related incident |
+| `beat` | VARCHAR | public | Police beat |
+| `district` | BIGINT | public | Police district number |
+| `ward` | BIGINT | public | City Council ward |
+| `community_area` | BIGINT | public | Community area (1-77) |
+| `fbi_code` | VARCHAR | public | FBI NIBRS offense code |
+| `x_coordinate` | DOUBLE | location | State Plane Illinois East (feet) |
+| `y_coordinate` | DOUBLE | location | State Plane Illinois East (feet) |
+| `latitude` | DOUBLE | location | WGS84 latitude |
+| `longitude` | DOUBLE | location | WGS84 longitude |
+| `record_key` | VARCHAR | identifier | Bronze record key (the source primary key as text) |
+| `run_id` | VARCHAR | operational | Ingestion run that landed this version of the record |
+| `ingested_at` | TIMESTAMP | operational | When that version was ingested into bronze (UTC) |
+| `silver_built_at` | TIMESTAMP | operational | When the silver build that wrote this row ran (UTC) |
+| `geo_status` | VARCHAR | operational | Coordinate check: ok, missing, null_island, swapped, out_of_range or outside_chicago |
+| `latitude_clean` | DOUBLE | location | Usable latitude (swapped pairs corrected; NULL unless ok/swapped) |
+| `longitude_clean` | DOUBLE | location | Usable longitude (swapped pairs corrected; NULL unless ok/swapped) |
 
 ### silver.service_requests
 
@@ -502,38 +502,38 @@ Chicago 311 service requests: one typed row per request, latest version only.
 - **Data-quality checks:** 11 ([data quality](data-quality.md))
 - **Documentation:** [silver-311.md](silver-311.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `sr_number` | VARCHAR | Service request number |
-| `sr_type` | VARCHAR | Request type |
-| `sr_short_code` | VARCHAR | Request type code |
-| `owner_department` | VARCHAR | Department responsible |
-| `status_raw` | VARCHAR | Status exactly as published |
-| `origin` | VARCHAR | Channel the request came in through |
-| `created_at` | TIMESTAMP | When the request was created (Chicago local time) |
-| `last_modified_at` | TIMESTAMP | Last modification on the portal |
-| `closed_at` | TIMESTAMP | When the request was closed |
-| `street_address` | VARCHAR | Address of the request |
-| `zip_code` | VARCHAR | ZIP code |
-| `duplicate` | BOOLEAN | Flagged as a duplicate request |
-| `legacy_record` | BOOLEAN | Migrated from the legacy 311 system |
-| `parent_sr_number` | VARCHAR | Parent request for duplicates |
-| `community_area` | BIGINT | Community area (1-77) |
-| `ward` | BIGINT | City Council ward |
-| `police_district` | BIGINT | Police district |
-| `latitude` | DOUBLE | WGS84 latitude |
-| `longitude` | DOUBLE | WGS84 longitude |
-| `record_key` | VARCHAR | Bronze record key (the source primary key as text) |
-| `run_id` | VARCHAR | Ingestion run that landed this version of the record |
-| `ingested_at` | TIMESTAMP | When that version was ingested into bronze (UTC) |
-| `silver_built_at` | TIMESTAMP | When the silver build that wrote this row ran (UTC) |
-| `status` | VARCHAR | Canonical status: OPEN, COMPLETED, CANCELED or UNKNOWN (from `status_raw`) |
-| `is_open` | BOOLEAN | `status = 'OPEN'` |
-| `is_duplicate` | BOOLEAN | Duplicate flag set, or a '... - Dup' status |
-| `resolution_hours` | DOUBLE | Hours from `created_at` to `closed_at` (NULL if either is missing or closed precedes created) |
-| `geo_status` | VARCHAR | Coordinate check: ok, missing, null_island, swapped, out_of_range or outside_chicago |
-| `latitude_clean` | DOUBLE | Usable latitude (swapped pairs corrected; NULL unless ok/swapped) |
-| `longitude_clean` | DOUBLE | Usable longitude (swapped pairs corrected; NULL unless ok/swapped) |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `sr_number` | VARCHAR | identifier | Service request number |
+| `sr_type` | VARCHAR | public | Request type |
+| `sr_short_code` | VARCHAR | public | Request type code |
+| `owner_department` | VARCHAR | public | Department responsible |
+| `status_raw` | VARCHAR | public | Status exactly as published |
+| `origin` | VARCHAR | public | Channel the request came in through |
+| `created_at` | TIMESTAMP | public | When the request was created (Chicago local time) |
+| `last_modified_at` | TIMESTAMP | public | Last modification on the portal |
+| `closed_at` | TIMESTAMP | public | When the request was closed |
+| `street_address` | VARCHAR | location | Address of the request |
+| `zip_code` | VARCHAR | location | ZIP code |
+| `duplicate` | BOOLEAN | public | Flagged as a duplicate request |
+| `legacy_record` | BOOLEAN | public | Migrated from the legacy 311 system |
+| `parent_sr_number` | VARCHAR | identifier | Parent request for duplicates |
+| `community_area` | BIGINT | public | Community area (1-77) |
+| `ward` | BIGINT | public | City Council ward |
+| `police_district` | BIGINT | public | Police district |
+| `latitude` | DOUBLE | location | WGS84 latitude |
+| `longitude` | DOUBLE | location | WGS84 longitude |
+| `record_key` | VARCHAR | identifier | Bronze record key (the source primary key as text) |
+| `run_id` | VARCHAR | operational | Ingestion run that landed this version of the record |
+| `ingested_at` | TIMESTAMP | operational | When that version was ingested into bronze (UTC) |
+| `silver_built_at` | TIMESTAMP | operational | When the silver build that wrote this row ran (UTC) |
+| `status` | VARCHAR | public | Canonical status: OPEN, COMPLETED, CANCELED or UNKNOWN (from `status_raw`) |
+| `is_open` | BOOLEAN | public | `status = 'OPEN'` |
+| `is_duplicate` | BOOLEAN | public | Duplicate flag set, or a '... - Dup' status |
+| `resolution_hours` | DOUBLE | public | Hours from `created_at` to `closed_at` (NULL if either is missing or closed precedes created) |
+| `geo_status` | VARCHAR | operational | Coordinate check: ok, missing, null_island, swapped, out_of_range or outside_chicago |
+| `latitude_clean` | DOUBLE | location | Usable latitude (swapped pairs corrected; NULL unless ok/swapped) |
+| `longitude_clean` | DOUBLE | location | Usable longitude (swapped pairs corrected; NULL unless ok/swapped) |
 
 ### silver.taxi_trips
 
@@ -547,45 +547,45 @@ Chicago taxi trips: one typed row per trip with derived speed, fare per mile and
 - **Data-quality checks:** 9 ([data quality](data-quality.md))
 - **Documentation:** [silver-taxi.md](silver-taxi.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `trip_id` | VARCHAR | Unique trip ID |
-| `taxi_id` | VARCHAR | Anonymised taxi ID |
-| `trip_start_at` | TIMESTAMP | Trip start, rounded to 15 minutes (Chicago local time) |
-| `trip_end_at` | TIMESTAMP | Trip end, rounded to 15 minutes (Chicago local time) |
-| `trip_seconds` | BIGINT | Trip duration in seconds |
-| `trip_miles` | DOUBLE | Trip distance in miles |
-| `pickup_census_tract` | VARCHAR | Pickup census tract (often blank for privacy) |
-| `dropoff_census_tract` | VARCHAR | Dropoff census tract |
-| `pickup_community_area` | BIGINT | Pickup community area (1-77) |
-| `dropoff_community_area` | BIGINT | Dropoff community area (1-77) |
-| `fare` | DOUBLE | Fare in dollars |
-| `tips` | DOUBLE | Tip in dollars |
-| `tolls` | DOUBLE | Tolls in dollars |
-| `extras` | DOUBLE | Extra charges in dollars |
-| `trip_total` | DOUBLE | Total charged in dollars |
-| `payment_type` | VARCHAR | Payment method |
-| `company` | VARCHAR | Taxi company |
-| `pickup_latitude` | DOUBLE | Pickup census-tract (or area) centroid latitude |
-| `pickup_longitude` | DOUBLE | Pickup centroid longitude |
-| `dropoff_latitude` | DOUBLE | Dropoff centroid latitude |
-| `dropoff_longitude` | DOUBLE | Dropoff centroid longitude |
-| `record_key` | VARCHAR | Bronze record key (the source primary key as text) |
-| `run_id` | VARCHAR | Ingestion run that landed this version of the record |
-| `ingested_at` | TIMESTAMP | When that version was ingested into bronze (UTC) |
-| `silver_built_at` | TIMESTAMP | When the silver build that wrote this row ran (UTC) |
-| `duration_minutes` | DOUBLE | `trip_seconds / 60`, else end minus start, in minutes |
-| `avg_speed_mph` | DOUBLE | Average speed in miles per hour (when `trip_seconds > 0`) |
-| `fare_per_mile` | DOUBLE | `fare / trip_miles` (when `trip_miles > 0`) |
-| `tip_pct` | DOUBLE | Tip as a percentage of the fare (when `fare > 0`) |
-| `outlier_reasons` | VARCHAR[] | Names of the outlier rules this trip breaks (empty if none) |
-| `is_outlier` | BOOLEAN | TRUE when `outlier_reasons` is not empty |
-| `pickup_geo_status` | VARCHAR | Coordinate check: ok, missing, null_island, swapped, out_of_range or outside_chicago (pickup) |
-| `pickup_latitude_clean` | DOUBLE | Usable latitude (swapped pairs corrected; NULL unless ok/swapped) (pickup) |
-| `pickup_longitude_clean` | DOUBLE | Usable longitude (swapped pairs corrected; NULL unless ok/swapped) (pickup) |
-| `dropoff_geo_status` | VARCHAR | Coordinate check: ok, missing, null_island, swapped, out_of_range or outside_chicago (dropoff) |
-| `dropoff_latitude_clean` | DOUBLE | Usable latitude (swapped pairs corrected; NULL unless ok/swapped) (dropoff) |
-| `dropoff_longitude_clean` | DOUBLE | Usable longitude (swapped pairs corrected; NULL unless ok/swapped) (dropoff) |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `trip_id` | VARCHAR | identifier | Unique trip ID |
+| `taxi_id` | VARCHAR | identifier | Anonymised taxi ID |
+| `trip_start_at` | TIMESTAMP | public | Trip start, rounded to 15 minutes (Chicago local time) |
+| `trip_end_at` | TIMESTAMP | public | Trip end, rounded to 15 minutes (Chicago local time) |
+| `trip_seconds` | BIGINT | public | Trip duration in seconds |
+| `trip_miles` | DOUBLE | public | Trip distance in miles |
+| `pickup_census_tract` | VARCHAR | location | Pickup census tract (often blank for privacy) |
+| `dropoff_census_tract` | VARCHAR | location | Dropoff census tract |
+| `pickup_community_area` | BIGINT | public | Pickup community area (1-77) |
+| `dropoff_community_area` | BIGINT | public | Dropoff community area (1-77) |
+| `fare` | DOUBLE | public | Fare in dollars |
+| `tips` | DOUBLE | public | Tip in dollars |
+| `tolls` | DOUBLE | public | Tolls in dollars |
+| `extras` | DOUBLE | public | Extra charges in dollars |
+| `trip_total` | DOUBLE | public | Total charged in dollars |
+| `payment_type` | VARCHAR | public | Payment method |
+| `company` | VARCHAR | public | Taxi company |
+| `pickup_latitude` | DOUBLE | location | Pickup census-tract (or area) centroid latitude |
+| `pickup_longitude` | DOUBLE | location | Pickup centroid longitude |
+| `dropoff_latitude` | DOUBLE | location | Dropoff centroid latitude |
+| `dropoff_longitude` | DOUBLE | location | Dropoff centroid longitude |
+| `record_key` | VARCHAR | identifier | Bronze record key (the source primary key as text) |
+| `run_id` | VARCHAR | operational | Ingestion run that landed this version of the record |
+| `ingested_at` | TIMESTAMP | operational | When that version was ingested into bronze (UTC) |
+| `silver_built_at` | TIMESTAMP | operational | When the silver build that wrote this row ran (UTC) |
+| `duration_minutes` | DOUBLE | public | `trip_seconds / 60`, else end minus start, in minutes |
+| `avg_speed_mph` | DOUBLE | public | Average speed in miles per hour (when `trip_seconds > 0`) |
+| `fare_per_mile` | DOUBLE | public | `fare / trip_miles` (when `trip_miles > 0`) |
+| `tip_pct` | DOUBLE | public | Tip as a percentage of the fare (when `fare > 0`) |
+| `outlier_reasons` | VARCHAR[] | public | Names of the outlier rules this trip breaks (empty if none) |
+| `is_outlier` | BOOLEAN | public | TRUE when `outlier_reasons` is not empty |
+| `pickup_geo_status` | VARCHAR | operational | Coordinate check: ok, missing, null_island, swapped, out_of_range or outside_chicago (pickup) |
+| `pickup_latitude_clean` | DOUBLE | location | Usable latitude (swapped pairs corrected; NULL unless ok/swapped) (pickup) |
+| `pickup_longitude_clean` | DOUBLE | location | Usable longitude (swapped pairs corrected; NULL unless ok/swapped) (pickup) |
+| `dropoff_geo_status` | VARCHAR | operational | Coordinate check: ok, missing, null_island, swapped, out_of_range or outside_chicago (dropoff) |
+| `dropoff_latitude_clean` | DOUBLE | location | Usable latitude (swapped pairs corrected; NULL unless ok/swapped) (dropoff) |
+| `dropoff_longitude_clean` | DOUBLE | location | Usable longitude (swapped pairs corrected; NULL unless ok/swapped) (dropoff) |
 
 ### silver._build_log
 
@@ -594,16 +594,16 @@ One row per build of a silver table: mode, rows processed and cast failures.
 - **Kind:** table
 - **Documentation:** [silver-incremental.md](silver-incremental.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `table_name` | VARCHAR | Silver table. |
-| `source` | VARCHAR | Bronze source the table is built from. |
-| `built_at` | TIMESTAMP | When the build finished (UTC). |
-| `rows` | BIGINT | Rows in the table after the build. |
-| `cast_failures` | JSON | Values that could not be cast to their type (set to NULL). |
-| `quality` | JSON | Data-quality gate result of the build (JSON). |
-| `mode` | VARCHAR | full or incremental. |
-| `processed` | BIGINT | Bronze records read by the build. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `table_name` | VARCHAR | operational | Silver table. |
+| `source` | VARCHAR | operational | Bronze source the table is built from. |
+| `built_at` | TIMESTAMP | operational | When the build finished (UTC). |
+| `rows` | BIGINT | operational | Rows in the table after the build. |
+| `cast_failures` | JSON | operational | Values that could not be cast to their type (set to NULL). |
+| `quality` | JSON | operational | Data-quality gate result of the build (JSON). |
+| `mode` | VARCHAR | operational | full or incremental. |
+| `processed` | BIGINT | operational | Bronze records read by the build. |
 
 ### silver._watermarks
 
@@ -613,13 +613,13 @@ How far each silver table has read its bronze source, for incremental builds.
 - **Grain:** one row per `table_name`
 - **Documentation:** [silver-incremental.md](silver-incremental.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `table_name` | VARCHAR | Silver table. |
-| `source` | VARCHAR | Bronze source the table reads. |
-| `max_ingested_at` | TIMESTAMP | Newest bronze `ingested_at` already built. |
-| `spec_hash` | VARCHAR | Hash of the table's column specs; a change forces a full rebuild. |
-| `updated_at` | TIMESTAMP | When the watermark was last moved (UTC). |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `table_name` | VARCHAR | operational | Silver table. |
+| `source` | VARCHAR | operational | Bronze source the table reads. |
+| `max_ingested_at` | TIMESTAMP | operational | Newest bronze `ingested_at` already built. |
+| `spec_hash` | VARCHAR | operational | Hash of the table's column specs; a change forces a full rebuild. |
+| `updated_at` | TIMESTAMP | operational | When the watermark was last moved (UTC). |
 
 ### gold.agg_311_sla_by_department
 
@@ -631,25 +631,25 @@ How far each silver table has read its bronze source, for incremental builds.
 - **Data-quality checks:** 8 ([data quality](data-quality.md))
 - **Documentation:** [gold-aggregates.md](gold-aggregates.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `month_start` | DATE | First day of the month the requests were created in. |
-| `year_month` | VARCHAR | That month as `YYYY-MM`. |
-| `owner_department` | VARCHAR | Department responsible for the requests. |
-| `requests` | HUGEINT | Requests created in the month, duplicates included. |
-| `open_requests` | HUGEINT | Requests still open. |
-| `completed_requests` | HUGEINT | Completed requests. |
-| `canceled_requests` | HUGEINT | Canceled requests. |
-| `duplicate_requests` | HUGEINT | Duplicate requests. |
-| `resolved_requests` | HUGEINT | Requests with a resolution time. |
-| `resolved_within_sla` | HUGEINT | Requests resolved within the target. |
-| `sla_hours` | INTEGER | The response-time target, in hours. |
-| `sla_pct` | DOUBLE | Resolved within the target, as a percentage of resolved requests (KPI `sr_resolved_on_time_pct`). |
-| `total_resolution_hours` | DOUBLE | Sum of resolution hours of resolved requests. |
-| `avg_resolution_hours` | DOUBLE | Mean resolution hours of resolved requests. |
-| `median_resolution_hours` | DOUBLE | Median resolution hours of resolved requests. |
-| `p90_resolution_hours` | DOUBLE | 90th percentile of resolution hours. |
-| `max_resolution_hours` | DOUBLE | Longest resolution, in hours. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `month_start` | DATE | public | First day of the month the requests were created in. |
+| `year_month` | VARCHAR | public | That month as `YYYY-MM`. |
+| `owner_department` | VARCHAR | public | Department responsible for the requests. |
+| `requests` | HUGEINT | public | Requests created in the month, duplicates included. |
+| `open_requests` | HUGEINT | public | Requests still open. |
+| `completed_requests` | HUGEINT | public | Completed requests. |
+| `canceled_requests` | HUGEINT | public | Canceled requests. |
+| `duplicate_requests` | HUGEINT | public | Duplicate requests. |
+| `resolved_requests` | HUGEINT | public | Requests with a resolution time. |
+| `resolved_within_sla` | HUGEINT | public | Requests resolved within the target. |
+| `sla_hours` | INTEGER | public | The response-time target, in hours. |
+| `sla_pct` | DOUBLE | public | Resolved within the target, as a percentage of resolved requests (KPI `sr_resolved_on_time_pct`). |
+| `total_resolution_hours` | DOUBLE | public | Sum of resolution hours of resolved requests. |
+| `avg_resolution_hours` | DOUBLE | public | Mean resolution hours of resolved requests. |
+| `median_resolution_hours` | DOUBLE | public | Median resolution hours of resolved requests. |
+| `p90_resolution_hours` | DOUBLE | public | 90th percentile of resolution hours. |
+| `max_resolution_hours` | DOUBLE | public | Longest resolution, in hours. |
 
 ### gold.agg_daily_crime_by_community_area
 
@@ -663,23 +663,23 @@ Crimes per day and community area, by category, with arrests and a 7-day rolling
 - **KPIs:** `violent_crime_share_pct` ([KPI definitions](kpis.md))
 - **Documentation:** [gold-aggregates.md](gold-aggregates.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `date_key` | INTEGER | Date as an integer `YYYYMMDD`; -1 when unknown. |
-| `date` | DATE | Day of the crimes. |
-| `community_area_key` | INTEGER | Key into `gold.dim_community_area`; -1 when unknown. |
-| `community_area` | INTEGER | Community area number. |
-| `community_area_name` | VARCHAR | Community area name. |
-| `crimes` | HUGEINT | Crime incidents. |
-| `arrests` | HUGEINT | Incidents with an arrest. |
-| `domestic_crimes` | HUGEINT | Domestic incidents. |
-| `violent_crimes` | BIGINT | Incidents in the violent category. |
-| `property_crimes` | BIGINT | Incidents in the property category. |
-| `other_crimes` | BIGINT | Incidents in the other category. |
-| `unclassified_crimes` | BIGINT | Incidents whose crime type has no category. |
-| `index_crimes` | BIGINT | UCR part I (index) incidents. |
-| `arrest_rate_pct` | DOUBLE | Incidents with an arrest, as a percentage of all incidents. |
-| `crimes_7d` | HUGEINT | Crimes in the 7 days ending on this date, in this area. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `date_key` | INTEGER | public | Date as an integer `YYYYMMDD`; -1 when unknown. |
+| `date` | DATE | public | Day of the crimes. |
+| `community_area_key` | INTEGER | public | Key into `gold.dim_community_area`; -1 when unknown. |
+| `community_area` | INTEGER | public | Community area number. |
+| `community_area_name` | VARCHAR | public | Community area name. |
+| `crimes` | HUGEINT | public | Crime incidents. |
+| `arrests` | HUGEINT | public | Incidents with an arrest. |
+| `domestic_crimes` | HUGEINT | public | Domestic incidents. |
+| `violent_crimes` | BIGINT | public | Incidents in the violent category. |
+| `property_crimes` | BIGINT | public | Incidents in the property category. |
+| `other_crimes` | BIGINT | public | Incidents in the other category. |
+| `unclassified_crimes` | BIGINT | public | Incidents whose crime type has no category. |
+| `index_crimes` | BIGINT | public | UCR part I (index) incidents. |
+| `arrest_rate_pct` | DOUBLE | public | Incidents with an arrest, as a percentage of all incidents. |
+| `crimes_7d` | HUGEINT | public | Crimes in the 7 days ending on this date, in this area. |
 
 ### gold.dim_community_area
 
@@ -692,11 +692,11 @@ Community area dimension.
 - **Data-quality checks:** 3 ([data quality](data-quality.md))
 - **Documentation:** [gold-locations.md](gold-locations.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `community_area_key` | INTEGER | Key into `gold.dim_community_area`; -1 when unknown. |
-| `community_area` | INTEGER | Community area number, 1 to 77. |
-| `name` | VARCHAR | Community area name. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `community_area_key` | INTEGER | public | Key into `gold.dim_community_area`; -1 when unknown. |
+| `community_area` | INTEGER | public | Community area number, 1 to 77. |
+| `name` | VARCHAR | public | Community area name. |
 
 ### gold.dim_crime_type
 
@@ -709,20 +709,20 @@ Crime type dimension: one row per IUCR code, with its FBI code and the violent /
 - **Data-quality checks:** 3 ([data quality](data-quality.md))
 - **Documentation:** [gold-crime-types.md](gold-crime-types.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `crime_type_key` | BIGINT | Key into `gold.dim_crime_type`; -1 when unknown. |
-| `iucr` | VARCHAR | Illinois Uniform Crime Reporting code |
-| `primary_type` | VARCHAR | Primary IUCR category |
-| `description` | VARCHAR | IUCR secondary description |
-| `fbi_code` | VARCHAR | FBI NIBRS offense code |
-| `fbi_description` | VARCHAR | Description of the FBI code. |
-| `ucr_part` | VARCHAR | Uniform Crime Reporting part: I (index crimes) or II. |
-| `category` | VARCHAR | violent, property or other. |
-| `category_source` | VARCHAR | Which rule set the category (FBI code, primary type or none). |
-| `is_index_crime` | BOOLEAN | A UCR part I (index) crime. |
-| `fbi_code_variants` | BIGINT | FBI codes seen with this IUCR code in the data. |
-| `occurrences` | BIGINT | Incidents with this IUCR code in the data. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `crime_type_key` | BIGINT | public | Key into `gold.dim_crime_type`; -1 when unknown. |
+| `iucr` | VARCHAR | public | Illinois Uniform Crime Reporting code |
+| `primary_type` | VARCHAR | public | Primary IUCR category |
+| `description` | VARCHAR | public | IUCR secondary description |
+| `fbi_code` | VARCHAR | public | FBI NIBRS offense code |
+| `fbi_description` | VARCHAR | public | Description of the FBI code. |
+| `ucr_part` | VARCHAR | public | Uniform Crime Reporting part: I (index crimes) or II. |
+| `category` | VARCHAR | public | violent, property or other. |
+| `category_source` | VARCHAR | public | Which rule set the category (FBI code, primary type or none). |
+| `is_index_crime` | BOOLEAN | public | A UCR part I (index) crime. |
+| `fbi_code_variants` | BIGINT | public | FBI codes seen with this IUCR code in the data. |
+| `occurrences` | BIGINT | public | Incidents with this IUCR code in the data. |
 
 ### gold.dim_date
 
@@ -734,31 +734,31 @@ Calendar dimension: one row per day, with weeks, months, quarters and Illinois h
 - **Data-quality checks:** 4 ([data quality](data-quality.md))
 - **Documentation:** [gold-dates.md](gold-dates.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `date_key` | INTEGER | Date as an integer `YYYYMMDD`; -1 when unknown. |
-| `date` | DATE | The calendar date. |
-| `year` | BIGINT | Calendar year. |
-| `quarter` | BIGINT | Quarter of the year, 1 to 4. |
-| `month` | BIGINT | Month of the year, 1 to 12. |
-| `month_name` | VARCHAR | Month name (January). |
-| `month_short` | VARCHAR | Short month name (Jan). |
-| `day_of_month` | BIGINT | Day of the month. |
-| `day_of_week` | BIGINT | ISO day of the week, 1 (Monday) to 7 (Sunday). |
-| `day_name` | VARCHAR | Day name (Monday). |
-| `day_of_year` | BIGINT | Day of the year, 1 to 366. |
-| `iso_week` | BIGINT | ISO week number. |
-| `iso_year` | BIGINT | ISO week-numbering year. |
-| `is_weekend` | BOOLEAN | Saturday or Sunday. |
-| `week_start` | DATE | Monday of the ISO week. |
-| `month_start` | DATE | First day of the month. |
-| `month_end` | DATE | Last day of the month. |
-| `quarter_start` | DATE | First day of the quarter. |
-| `year_month` | VARCHAR | Month as `YYYY-MM`. |
-| `holiday_name` | VARCHAR | Illinois state holiday on this date, if any. |
-| `is_holiday` | BOOLEAN | A holiday falls on this date. |
-| `is_holiday_observed` | BOOLEAN | A holiday is observed on this date (moved off a weekend). |
-| `is_working_day` | BOOLEAN | A weekday that is not an observed holiday. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `date_key` | INTEGER | public | Date as an integer `YYYYMMDD`; -1 when unknown. |
+| `date` | DATE | public | The calendar date. |
+| `year` | BIGINT | public | Calendar year. |
+| `quarter` | BIGINT | public | Quarter of the year, 1 to 4. |
+| `month` | BIGINT | public | Month of the year, 1 to 12. |
+| `month_name` | VARCHAR | public | Month name (January). |
+| `month_short` | VARCHAR | public | Short month name (Jan). |
+| `day_of_month` | BIGINT | public | Day of the month. |
+| `day_of_week` | BIGINT | public | ISO day of the week, 1 (Monday) to 7 (Sunday). |
+| `day_name` | VARCHAR | public | Day name (Monday). |
+| `day_of_year` | BIGINT | public | Day of the year, 1 to 366. |
+| `iso_week` | BIGINT | public | ISO week number. |
+| `iso_year` | BIGINT | public | ISO week-numbering year. |
+| `is_weekend` | BOOLEAN | public | Saturday or Sunday. |
+| `week_start` | DATE | public | Monday of the ISO week. |
+| `month_start` | DATE | public | First day of the month. |
+| `month_end` | DATE | public | Last day of the month. |
+| `quarter_start` | DATE | public | First day of the quarter. |
+| `year_month` | VARCHAR | public | Month as `YYYY-MM`. |
+| `holiday_name` | VARCHAR | public | Illinois state holiday on this date, if any. |
+| `is_holiday` | BOOLEAN | public | A holiday falls on this date. |
+| `is_holiday_observed` | BOOLEAN | public | A holiday is observed on this date (moved off a weekend). |
+| `is_working_day` | BOOLEAN | public | A weekday that is not an observed holiday. |
 
 ### gold.dim_location
 
@@ -772,19 +772,19 @@ Every combination of community area, police district and ward seen in the facts,
 - **Data-quality checks:** 6 ([data quality](data-quality.md))
 - **Documentation:** [gold-locations.md](gold-locations.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `location_key` | INTEGER | Key into `gold.dim_location`; 0 when the location is unknown. |
-| `community_area` | INTEGER | Community area number. |
-| `community_area_name` | VARCHAR | Community area name. |
-| `district` | INTEGER | Police district number. |
-| `district_name` | VARCHAR | Police district name. |
-| `district_is_current` | BOOLEAN | The police district still exists. |
-| `ward` | INTEGER | Ward number. |
-| `ward_name` | VARCHAR | Ward name. |
-| `community_area_key` | INTEGER | Key into `gold.dim_community_area`; -1 when unknown. |
-| `district_key` | INTEGER | Key into `gold.dim_police_district`; -1 when unknown. |
-| `ward_key` | INTEGER | Key into `gold.dim_ward`; -1 when unknown. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `location_key` | INTEGER | public | Key into `gold.dim_location`; 0 when the location is unknown. |
+| `community_area` | INTEGER | public | Community area number. |
+| `community_area_name` | VARCHAR | public | Community area name. |
+| `district` | INTEGER | public | Police district number. |
+| `district_name` | VARCHAR | public | Police district name. |
+| `district_is_current` | BOOLEAN | public | The police district still exists. |
+| `ward` | INTEGER | public | Ward number. |
+| `ward_name` | VARCHAR | public | Ward name. |
+| `community_area_key` | INTEGER | public | Key into `gold.dim_community_area`; -1 when unknown. |
+| `district_key` | INTEGER | public | Key into `gold.dim_police_district`; -1 when unknown. |
+| `ward_key` | INTEGER | public | Key into `gold.dim_ward`; -1 when unknown. |
 
 ### gold.dim_police_district
 
@@ -797,12 +797,12 @@ Police district dimension, including districts seen in the data that are no long
 - **Data-quality checks:** 3 ([data quality](data-quality.md))
 - **Documentation:** [gold-locations.md](gold-locations.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `district_key` | INTEGER | Key into `gold.dim_police_district`; -1 when unknown. |
-| `district` | INTEGER | Police district number. |
-| `name` | VARCHAR | Police district name. |
-| `is_current` | BOOLEAN | The member still exists (placeholder name otherwise). |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `district_key` | INTEGER | public | Key into `gold.dim_police_district`; -1 when unknown. |
+| `district` | INTEGER | public | Police district number. |
+| `name` | VARCHAR | public | Police district name. |
+| `is_current` | BOOLEAN | public | The member still exists (placeholder name otherwise). |
 
 ### gold.dim_time
 
@@ -813,19 +813,19 @@ Time-of-day dimension: one row per minute, with hour, quarter hour and period of
 - **Data-quality checks:** 4 ([data quality](data-quality.md))
 - **Documentation:** [gold-dates.md](gold-dates.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `time_key` | INTEGER | Time of day as an integer `HHMM`; -1 when unknown. |
-| `time` | TIME | The time of day. |
-| `hour` | INTEGER | Hour, 0 to 23. |
-| `minute` | INTEGER | Minute, 0 to 59. |
-| `hh_mm` | VARCHAR | Time as `HH:MM`. |
-| `hour_12` | INTEGER | Hour on a 12-hour clock, 1 to 12. |
-| `am_pm` | VARCHAR | AM or PM. |
-| `quarter_hour` | VARCHAR | Start of the quarter hour, `HH:MM`. |
-| `period_of_day` | VARCHAR | night (0-5), morning (6-11), afternoon (12-16), evening (17-20) or late evening (21-23). |
-| `is_business_hours` | BOOLEAN | Between 09:00 and 16:59. |
-| `is_overnight` | BOOLEAN | Between 22:00 and 05:59. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `time_key` | INTEGER | public | Time of day as an integer `HHMM`; -1 when unknown. |
+| `time` | TIME | public | The time of day. |
+| `hour` | INTEGER | public | Hour, 0 to 23. |
+| `minute` | INTEGER | public | Minute, 0 to 59. |
+| `hh_mm` | VARCHAR | public | Time as `HH:MM`. |
+| `hour_12` | INTEGER | public | Hour on a 12-hour clock, 1 to 12. |
+| `am_pm` | VARCHAR | public | AM or PM. |
+| `quarter_hour` | VARCHAR | public | Start of the quarter hour, `HH:MM`. |
+| `period_of_day` | VARCHAR | public | night (0-5), morning (6-11), afternoon (12-16), evening (17-20) or late evening (21-23). |
+| `is_business_hours` | BOOLEAN | public | Between 09:00 and 16:59. |
+| `is_overnight` | BOOLEAN | public | Between 22:00 and 05:59. |
 
 ### gold.dim_ward
 
@@ -837,11 +837,11 @@ City council ward dimension.
 - **Data-quality checks:** 3 ([data quality](data-quality.md))
 - **Documentation:** [gold-locations.md](gold-locations.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `ward_key` | INTEGER | Key into `gold.dim_ward`; -1 when unknown. |
-| `ward` | INTEGER | Ward number. |
-| `name` | VARCHAR | Ward name. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `ward_key` | INTEGER | public | Key into `gold.dim_ward`; -1 when unknown. |
+| `ward` | INTEGER | public | Ward number. |
+| `name` | VARCHAR | public | Ward name. |
 
 ### gold.fact_crime_incidents
 
@@ -856,28 +856,28 @@ Crime fact: one row per incident, keyed to date, time, location and crime type.
 - **KPIs:** `crimes`, `crimes_per_day`, `arrest_rate_pct`, `domestic_share_pct` ([KPI definitions](kpis.md))
 - **Documentation:** [gold-facts.md](gold-facts.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `crime_id` | BIGINT | Unique crime record ID |
-| `case_number` | VARCHAR | CPD Records Division number |
-| `date_key` | INTEGER | Date as an integer `YYYYMMDD`; -1 when unknown. |
-| `time_key` | INTEGER | Time of day as an integer `HHMM`; -1 when unknown. |
-| `location_key` | INTEGER | Key into `gold.dim_location`; 0 when the location is unknown. |
-| `crime_type_key` | BIGINT | Key into `gold.dim_crime_type`; -1 when unknown. |
-| `occurred_at` | TIMESTAMP | When the incident occurred (Chicago local time, no time zone) |
-| `block` | VARCHAR | Partially redacted address block |
-| `location_description` | VARCHAR | Kind of location |
-| `beat` | VARCHAR | Police beat |
-| `arrest` | BOOLEAN | Whether an arrest was made |
-| `domestic` | BOOLEAN | Domestic-related incident |
-| `incident_count` | INTEGER | 1 per incident, to sum. |
-| `arrest_count` | INTEGER | 1 when the incident led to an arrest. |
-| `domestic_count` | INTEGER | 1 when the incident was domestic. |
-| `latitude` | DOUBLE | WGS84 latitude |
-| `longitude` | DOUBLE | WGS84 longitude |
-| `updated_at` | TIMESTAMP | Last update on the portal |
-| `record_key` | VARCHAR | Bronze record key (the source primary key as text) |
-| `run_id` | VARCHAR | Ingestion run that landed this version of the record |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `crime_id` | BIGINT | identifier | Unique crime record ID |
+| `case_number` | VARCHAR | identifier | CPD Records Division number |
+| `date_key` | INTEGER | public | Date as an integer `YYYYMMDD`; -1 when unknown. |
+| `time_key` | INTEGER | public | Time of day as an integer `HHMM`; -1 when unknown. |
+| `location_key` | INTEGER | public | Key into `gold.dim_location`; 0 when the location is unknown. |
+| `crime_type_key` | BIGINT | public | Key into `gold.dim_crime_type`; -1 when unknown. |
+| `occurred_at` | TIMESTAMP | public | When the incident occurred (Chicago local time, no time zone) |
+| `block` | VARCHAR | location | Partially redacted address block |
+| `location_description` | VARCHAR | public | Kind of location |
+| `beat` | VARCHAR | public | Police beat |
+| `arrest` | BOOLEAN | public | Whether an arrest was made |
+| `domestic` | BOOLEAN | public | Domestic-related incident |
+| `incident_count` | INTEGER | public | 1 per incident, to sum. |
+| `arrest_count` | INTEGER | public | 1 when the incident led to an arrest. |
+| `domestic_count` | INTEGER | public | 1 when the incident was domestic. |
+| `latitude` | DOUBLE | location | WGS84 latitude |
+| `longitude` | DOUBLE | location | WGS84 longitude |
+| `updated_at` | TIMESTAMP | public | Last update on the portal |
+| `record_key` | VARCHAR | identifier | Bronze record key (the source primary key as text) |
+| `run_id` | VARCHAR | operational | Ingestion run that landed this version of the record |
 
 ### gold.fact_service_requests
 
@@ -892,37 +892,37 @@ Crime fact: one row per incident, keyed to date, time, location and crime type.
 - **KPIs:** `service_requests`, `sr_duplicate_rate_pct`, `sr_open_requests`, `sr_on_time_pct`, `sr_resolved_on_time_pct`, `sr_median_resolution_hours` ([KPI definitions](kpis.md))
 - **Documentation:** [gold-facts.md](gold-facts.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `sr_number` | VARCHAR | Service request number |
-| `created_date_key` | INTEGER | Date the request was created (`YYYYMMDD`). |
-| `created_time_key` | INTEGER | Time the request was created (`HHMM`). |
-| `closed_date_key` | INTEGER | Date the request was closed (`YYYYMMDD`); -1 while open. |
-| `location_key` | INTEGER | Key into `gold.dim_location`; 0 when the location is unknown. |
-| `sr_type` | VARCHAR | Request type |
-| `sr_short_code` | VARCHAR | Request type code |
-| `owner_department` | VARCHAR | Department responsible |
-| `origin` | VARCHAR | Channel the request came in through |
-| `status` | VARCHAR | Canonical status: OPEN, COMPLETED, CANCELED or UNKNOWN (from `status_raw`) |
-| `is_open` | BOOLEAN | `status = 'OPEN'` |
-| `is_duplicate` | BOOLEAN | Duplicate flag set, or a '... - Dup' status |
-| `created_at` | TIMESTAMP | When the request was created (Chicago local time) |
-| `closed_at` | TIMESTAMP | When the request was closed |
-| `resolution_hours` | DOUBLE | Hours from `created_at` to `closed_at` (NULL if either is missing or closed precedes created) |
-| `request_count` | INTEGER | 1 per request, to sum. |
-| `open_count` | INTEGER | 1 when the request is open. |
-| `completed_count` | INTEGER | 1 when the request is completed. |
-| `canceled_count` | INTEGER | 1 when the request was canceled. |
-| `duplicate_count` | INTEGER | 1 when the request is a duplicate. |
-| `resolved_count` | INTEGER | 1 when the request has a resolution time. |
-| `resolved_within_sla_count` | INTEGER | 1 when the request was resolved within 72 hours. |
-| `street_address` | VARCHAR | Address of the request |
-| `zip_code` | VARCHAR | ZIP code |
-| `latitude` | DOUBLE | WGS84 latitude |
-| `longitude` | DOUBLE | WGS84 longitude |
-| `last_modified_at` | TIMESTAMP | Last modification on the portal |
-| `record_key` | VARCHAR | Bronze record key (the source primary key as text) |
-| `run_id` | VARCHAR | Ingestion run that landed this version of the record |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `sr_number` | VARCHAR | identifier | Service request number |
+| `created_date_key` | INTEGER | public | Date the request was created (`YYYYMMDD`). |
+| `created_time_key` | INTEGER | public | Time the request was created (`HHMM`). |
+| `closed_date_key` | INTEGER | public | Date the request was closed (`YYYYMMDD`); -1 while open. |
+| `location_key` | INTEGER | public | Key into `gold.dim_location`; 0 when the location is unknown. |
+| `sr_type` | VARCHAR | public | Request type |
+| `sr_short_code` | VARCHAR | public | Request type code |
+| `owner_department` | VARCHAR | public | Department responsible |
+| `origin` | VARCHAR | public | Channel the request came in through |
+| `status` | VARCHAR | public | Canonical status: OPEN, COMPLETED, CANCELED or UNKNOWN (from `status_raw`) |
+| `is_open` | BOOLEAN | public | `status = 'OPEN'` |
+| `is_duplicate` | BOOLEAN | public | Duplicate flag set, or a '... - Dup' status |
+| `created_at` | TIMESTAMP | public | When the request was created (Chicago local time) |
+| `closed_at` | TIMESTAMP | public | When the request was closed |
+| `resolution_hours` | DOUBLE | public | Hours from `created_at` to `closed_at` (NULL if either is missing or closed precedes created) |
+| `request_count` | INTEGER | public | 1 per request, to sum. |
+| `open_count` | INTEGER | public | 1 when the request is open. |
+| `completed_count` | INTEGER | public | 1 when the request is completed. |
+| `canceled_count` | INTEGER | public | 1 when the request was canceled. |
+| `duplicate_count` | INTEGER | public | 1 when the request is a duplicate. |
+| `resolved_count` | INTEGER | public | 1 when the request has a resolution time. |
+| `resolved_within_sla_count` | INTEGER | public | 1 when the request was resolved within 72 hours. |
+| `street_address` | VARCHAR | location | Address of the request |
+| `zip_code` | VARCHAR | location | ZIP code |
+| `latitude` | DOUBLE | location | WGS84 latitude |
+| `longitude` | DOUBLE | location | WGS84 longitude |
+| `last_modified_at` | TIMESTAMP | public | Last modification on the portal |
+| `record_key` | VARCHAR | identifier | Bronze record key (the source primary key as text) |
+| `run_id` | VARCHAR | operational | Ingestion run that landed this version of the record |
 
 ### gold.fact_taxi_trips
 
@@ -936,46 +936,46 @@ Taxi fact: one row per trip, with fares, outlier flags and additive counts.
 - **KPIs:** `taxi_trips`, `taxi_trips_per_day`, `taxi_outlier_rate_pct`, `taxi_median_fare`, `taxi_tip_rate_pct` ([KPI definitions](kpis.md))
 - **Documentation:** [gold-facts.md](gold-facts.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `trip_id` | VARCHAR | Unique trip ID |
-| `pickup_date_key` | INTEGER | Date the trip started (`YYYYMMDD`). |
-| `pickup_time_key` | INTEGER | Time the trip started (`HHMM`). |
-| `dropoff_date_key` | INTEGER | Date the trip ended (`YYYYMMDD`). |
-| `dropoff_time_key` | INTEGER | Time the trip ended (`HHMM`). |
-| `pickup_location_key` | INTEGER | Location where the trip started; 0 when unknown. |
-| `dropoff_location_key` | INTEGER | Location where the trip ended; 0 when unknown. |
-| `taxi_id` | VARCHAR | Anonymised taxi ID |
-| `company` | VARCHAR | Taxi company |
-| `payment_type` | VARCHAR | Payment method |
-| `trip_start_at` | TIMESTAMP | Trip start, rounded to 15 minutes (Chicago local time) |
-| `trip_end_at` | TIMESTAMP | Trip end, rounded to 15 minutes (Chicago local time) |
-| `pickup_census_tract` | VARCHAR | Pickup census tract (often blank for privacy) |
-| `dropoff_census_tract` | VARCHAR | Dropoff census tract |
-| `trip_count` | INTEGER | 1 per trip, to sum. |
-| `trip_seconds` | BIGINT | Trip duration in seconds |
-| `duration_minutes` | DOUBLE | `trip_seconds / 60`, else end minus start, in minutes |
-| `trip_miles` | DOUBLE | Trip distance in miles |
-| `fare` | DOUBLE | Fare in dollars |
-| `tips` | DOUBLE | Tip in dollars |
-| `tolls` | DOUBLE | Tolls in dollars |
-| `extras` | DOUBLE | Extra charges in dollars |
-| `trip_total` | DOUBLE | Total charged in dollars |
-| `tipped_count` | INTEGER | 1 when the trip has a tip. |
-| `same_area_count` | INTEGER | 1 when the trip started and ended in the same community area. |
-| `is_outlier` | BOOLEAN | TRUE when `outlier_reasons` is not empty |
-| `outlier_reasons` | VARCHAR[] | Names of the outlier rules this trip breaks (empty if none) |
-| `outlier_count` | INTEGER | 1 when the trip is an outlier. |
-| `clean_trip_count` | INTEGER | 1 when the trip is not an outlier. |
-| `avg_speed_mph` | DOUBLE | Average speed in miles per hour (when `trip_seconds > 0`) |
-| `fare_per_mile` | DOUBLE | `fare / trip_miles` (when `trip_miles > 0`) |
-| `tip_pct` | DOUBLE | Tip as a percentage of the fare (when `fare > 0`) |
-| `pickup_latitude` | DOUBLE | Pickup census-tract (or area) centroid latitude |
-| `pickup_longitude` | DOUBLE | Pickup centroid longitude |
-| `dropoff_latitude` | DOUBLE | Dropoff centroid latitude |
-| `dropoff_longitude` | DOUBLE | Dropoff centroid longitude |
-| `record_key` | VARCHAR | Bronze record key (the source primary key as text) |
-| `run_id` | VARCHAR | Ingestion run that landed this version of the record |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `trip_id` | VARCHAR | identifier | Unique trip ID |
+| `pickup_date_key` | INTEGER | public | Date the trip started (`YYYYMMDD`). |
+| `pickup_time_key` | INTEGER | public | Time the trip started (`HHMM`). |
+| `dropoff_date_key` | INTEGER | public | Date the trip ended (`YYYYMMDD`). |
+| `dropoff_time_key` | INTEGER | public | Time the trip ended (`HHMM`). |
+| `pickup_location_key` | INTEGER | public | Location where the trip started; 0 when unknown. |
+| `dropoff_location_key` | INTEGER | public | Location where the trip ended; 0 when unknown. |
+| `taxi_id` | VARCHAR | identifier | Anonymised taxi ID |
+| `company` | VARCHAR | public | Taxi company |
+| `payment_type` | VARCHAR | public | Payment method |
+| `trip_start_at` | TIMESTAMP | public | Trip start, rounded to 15 minutes (Chicago local time) |
+| `trip_end_at` | TIMESTAMP | public | Trip end, rounded to 15 minutes (Chicago local time) |
+| `pickup_census_tract` | VARCHAR | location | Pickup census tract (often blank for privacy) |
+| `dropoff_census_tract` | VARCHAR | location | Dropoff census tract |
+| `trip_count` | INTEGER | public | 1 per trip, to sum. |
+| `trip_seconds` | BIGINT | public | Trip duration in seconds |
+| `duration_minutes` | DOUBLE | public | `trip_seconds / 60`, else end minus start, in minutes |
+| `trip_miles` | DOUBLE | public | Trip distance in miles |
+| `fare` | DOUBLE | public | Fare in dollars |
+| `tips` | DOUBLE | public | Tip in dollars |
+| `tolls` | DOUBLE | public | Tolls in dollars |
+| `extras` | DOUBLE | public | Extra charges in dollars |
+| `trip_total` | DOUBLE | public | Total charged in dollars |
+| `tipped_count` | INTEGER | public | 1 when the trip has a tip. |
+| `same_area_count` | INTEGER | public | 1 when the trip started and ended in the same community area. |
+| `is_outlier` | BOOLEAN | public | TRUE when `outlier_reasons` is not empty |
+| `outlier_reasons` | VARCHAR[] | public | Names of the outlier rules this trip breaks (empty if none) |
+| `outlier_count` | INTEGER | public | 1 when the trip is an outlier. |
+| `clean_trip_count` | INTEGER | public | 1 when the trip is not an outlier. |
+| `avg_speed_mph` | DOUBLE | public | Average speed in miles per hour (when `trip_seconds > 0`) |
+| `fare_per_mile` | DOUBLE | public | `fare / trip_miles` (when `trip_miles > 0`) |
+| `tip_pct` | DOUBLE | public | Tip as a percentage of the fare (when `fare > 0`) |
+| `pickup_latitude` | DOUBLE | location | Pickup census-tract (or area) centroid latitude |
+| `pickup_longitude` | DOUBLE | location | Pickup centroid longitude |
+| `dropoff_latitude` | DOUBLE | location | Dropoff centroid latitude |
+| `dropoff_longitude` | DOUBLE | location | Dropoff centroid longitude |
+| `record_key` | VARCHAR | identifier | Bronze record key (the source primary key as text) |
+| `run_id` | VARCHAR | operational | Ingestion run that landed this version of the record |
 
 ### ops.pipeline_runs
 
@@ -986,22 +986,22 @@ One row per pipeline run: status, duration and step counts.
 - **KPIs:** `pipeline_success_rate_pct` ([KPI definitions](kpis.md))
 - **Documentation:** [run-history.md](run-history.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `run_id` | VARCHAR | Id of the pipeline run. |
-| `pipeline` | VARCHAR | Pipeline name. |
-| `status` | VARCHAR | success or failed. |
-| `started_at` | TIMESTAMP | When it started (UTC). |
-| `finished_at` | TIMESTAMP | When it finished (UTC). |
-| `duration_s` | DOUBLE | Duration in seconds. |
-| `steps` | INTEGER | Steps in the run. |
-| `succeeded` | INTEGER | Steps that succeeded. |
-| `failed` | INTEGER | Steps (or checks) that failed. |
-| `skipped` | INTEGER | Steps (or checks) that were skipped. |
-| `upstream_failed` | INTEGER | Steps not run because a step they need failed. |
-| `not_run` | INTEGER | Steps not run for another reason. |
-| `trigger` | VARCHAR | What started the run: cli, schedule, backfill, ... |
-| `params` | JSON | Options the run was started with (JSON). |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `run_id` | VARCHAR | operational | Id of the pipeline run. |
+| `pipeline` | VARCHAR | operational | Pipeline name. |
+| `status` | VARCHAR | operational | success or failed. |
+| `started_at` | TIMESTAMP | operational | When it started (UTC). |
+| `finished_at` | TIMESTAMP | operational | When it finished (UTC). |
+| `duration_s` | DOUBLE | operational | Duration in seconds. |
+| `steps` | INTEGER | operational | Steps in the run. |
+| `succeeded` | INTEGER | operational | Steps that succeeded. |
+| `failed` | INTEGER | operational | Steps (or checks) that failed. |
+| `skipped` | INTEGER | operational | Steps (or checks) that were skipped. |
+| `upstream_failed` | INTEGER | operational | Steps not run because a step they need failed. |
+| `not_run` | INTEGER | operational | Steps not run for another reason. |
+| `trigger` | VARCHAR | operational | What started the run: cli, schedule, backfill, ... |
+| `params` | JSON | operational | Options the run was started with (JSON). |
 
 ### ops.pipeline_step_runs
 
@@ -1011,18 +1011,18 @@ One row per step of each pipeline run: status, attempts and duration.
 - **Grain:** one row per `run_id`, `step`
 - **Documentation:** [run-history.md](run-history.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `run_id` | VARCHAR | Pipeline run the step belongs to. |
-| `pipeline` | VARCHAR | Pipeline name. |
-| `step` | VARCHAR | Step name. |
-| `step_order` | INTEGER | Position of the step in the run. |
-| `status` | VARCHAR | success, failed, skipped, upstream_failed or not_run. |
-| `attempts` | INTEGER | Attempts made, retries included. |
-| `started_at` | TIMESTAMP | When it started (UTC). |
-| `finished_at` | TIMESTAMP | When it finished (UTC). |
-| `duration_s` | DOUBLE | Duration in seconds. |
-| `error` | VARCHAR | Error message of the last failed attempt. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `run_id` | VARCHAR | operational | Pipeline run the step belongs to. |
+| `pipeline` | VARCHAR | operational | Pipeline name. |
+| `step` | VARCHAR | operational | Step name. |
+| `step_order` | INTEGER | operational | Position of the step in the run. |
+| `status` | VARCHAR | operational | success, failed, skipped, upstream_failed or not_run. |
+| `attempts` | INTEGER | operational | Attempts made, retries included. |
+| `started_at` | TIMESTAMP | operational | When it started (UTC). |
+| `finished_at` | TIMESTAMP | operational | When it finished (UTC). |
+| `duration_s` | DOUBLE | operational | Duration in seconds. |
+| `error` | VARCHAR | operational | Error message of the last failed attempt. |
 
 ### quality.check_runs
 
@@ -1032,16 +1032,16 @@ One row per data-quality check run, with counts per status.
 - **Grain:** one row per `check_run_id`
 - **Documentation:** [dq-results.md](dq-results.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `check_run_id` | VARCHAR | Id of the check run. |
-| `started_at` | TIMESTAMP | When it started (UTC). |
-| `finished_at` | TIMESTAMP | When it finished (UTC). |
-| `run_id` | VARCHAR | Pipeline run the checks belonged to, if any. |
-| `passed` | INTEGER | Checks that passed. |
-| `warned` | INTEGER | Checks that warned. |
-| `failed` | INTEGER | Checks that failed. |
-| `skipped` | INTEGER | Checks that were skipped. |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `check_run_id` | VARCHAR | operational | Id of the check run. |
+| `started_at` | TIMESTAMP | operational | When it started (UTC). |
+| `finished_at` | TIMESTAMP | operational | When it finished (UTC). |
+| `run_id` | VARCHAR | operational | Pipeline run the checks belonged to, if any. |
+| `passed` | INTEGER | operational | Checks that passed. |
+| `warned` | INTEGER | operational | Checks that warned. |
+| `failed` | INTEGER | operational | Checks that failed. |
+| `skipped` | INTEGER | operational | Checks that were skipped. |
 
 ### quality.results
 
@@ -1051,20 +1051,21 @@ One row per check per check run: status, observed value and details.
 - **KPIs:** `dq_pass_rate_pct` ([KPI definitions](kpis.md))
 - **Documentation:** [dq-results.md](dq-results.md)
 
-| Column | Type | Description |
-|---|---|---|
-| `check_run_id` | VARCHAR | Id of the check run. |
-| `checked_at` | TIMESTAMP | When the check ran (UTC). |
-| `check_type` | VARCHAR | expectation, freshness or anomaly. |
-| `target` | VARCHAR | Table, source or series checked. |
-| `check_name` | VARCHAR | Check name (anomaly checks are named by day). |
-| `status` | VARCHAR | pass, warn, fail or skipped. |
-| `observed` | DOUBLE | The measured value (share of rows passing, hours since the newest record, z-score). |
-| `details` | JSON | Failing rows, samples and thresholds (JSON). |
+| Column | Type | Class | Description |
+|---|---|---|---|
+| `check_run_id` | VARCHAR | operational | Id of the check run. |
+| `checked_at` | TIMESTAMP | operational | When the check ran (UTC). |
+| `check_type` | VARCHAR | operational | expectation, freshness or anomaly. |
+| `target` | VARCHAR | operational | Table, source or series checked. |
+| `check_name` | VARCHAR | operational | Check name (anomaly checks are named by day). |
+| `status` | VARCHAR | operational | pass, warn, fail or skipped. |
+| `observed` | DOUBLE | operational | The measured value (share of rows passing, hours since the newest record, z-score). |
+| `details` | JSON | operational | Failing rows, samples and thresholds (JSON). |
 
 ## How this page is built
 
 - **Shape:** the lakehouse is built from the offline fixtures in memory and its `information_schema` is read, so a new table or column appears here as soon as the code creates it.
 - **Lineage:** every SQL statement the reference, silver and gold builders run is recorded; a statement that writes a table reads the other tables it names. Views read the tables in their definition.
 - **Descriptions:** `TABLES`, `COLUMNS` and `COLUMN_OVERRIDES` in `lakehouse.catalog`, the silver [data dictionary](data-dictionary.md), and for a gold column copied from silver, the silver description. A table or column without a description, or a description of something that no longer exists, fails the build of this page.
+- **Class:** each column's sensitivity class from the [data governance policy](governance.md).
 - **Checked in CI:** `lakehouse docs catalog --check` fails when this page is stale.

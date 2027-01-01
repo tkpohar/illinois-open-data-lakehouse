@@ -663,6 +663,8 @@ def _mermaid(entries: list[TableEntry]) -> list[str]:
 
 def to_markdown(entries: list[TableEntry]) -> str:
     """The catalog page (``docs/catalog.md``)."""
+    from lakehouse.governance import classify
+
     tables = sum(e.kind == "table" for e in entries)
     views = len(entries) - tables
     columns = sum(len(e.columns) for e in entries)
@@ -725,8 +727,9 @@ def to_markdown(entries: list[TableEntry]) -> str:
                          "([KPI definitions](kpis.md))")
         if e.doc:
             facts.append(f"- **Documentation:** [{e.doc}]({e.doc})")
-        out += facts + ["", "| Column | Type | Description |", "|---|---|---|"]
-        out += [f"| `{c.name}` | {c.type} | {_md(c.description)} |" for c in e.columns]
+        out += facts + ["", "| Column | Type | Class | Description |", "|---|---|---|---|"]
+        out += [f"| `{c.name}` | {c.type} | {classify(e.name, c.name)} | "
+                f"{_md(c.description)} |" for c in e.columns]
         out.append("")
     out += [
         "## How this page is built",
@@ -742,6 +745,8 @@ def to_markdown(entries: list[TableEntry]) -> str:
         "gold column copied from silver, the silver description. A table or column "
         "without a description, or a description of something that no longer exists, "
         "fails the build of this page.",
+        "- **Class:** each column's sensitivity class from the [data governance "
+        "policy](governance.md).",
         "- **Checked in CI:** `lakehouse docs catalog --check` fails when this page is "
         "stale.",
         "",
