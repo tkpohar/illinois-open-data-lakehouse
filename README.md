@@ -7,6 +7,10 @@ checks, orchestration, and analytics.
 It is built step by step; see [ROADMAP.md](ROADMAP.md) for what's done and what's next, and
 [CHANGELOG.md](CHANGELOG.md) for daily progress.
 
+**Start with the [final write-up](docs/write-up.md)**: the architecture in one page, what
+building it showed about the data, the lessons learned, the limits, and a map of every
+document.
+
 ## Architecture
 
 ```

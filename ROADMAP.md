@@ -73,7 +73,7 @@ Check items off (`[x]`) as they are completed and log them in CHANGELOG.md.
 - [x] 57. Semantic metrics module (one definition, many consumers)
 - [x] 58. Data catalog page generated from table metadata
 - [x] 59. Data governance: PII review & retention policy doc
-- [ ] 60. Final write-up: architecture, findings, lessons learned
+- [x] 60. Final write-up: architecture, findings, lessons learned
 
 ## Phase 7 — Extensions (ongoing)
 - [ ] 61. Add CTA ridership dataset

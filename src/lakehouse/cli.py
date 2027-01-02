@@ -232,15 +232,17 @@ def build_parser() -> argparse.ArgumentParser:
     dq.add_argument("--record", action="store_true", help="Store results in quality.results")
 
     docs = sub.add_parser("docs", help="Generate documentation from code")
-    docs.add_argument("what", choices=["dictionary", "erd", "kpis", "catalog", "governance"],
+    docs.add_argument("what", choices=["dictionary", "erd", "kpis", "catalog", "governance",
+                                       "writeup"],
                       help="dictionary: silver data dictionary; erd: gold star-schema ERD; "
                       "kpis: the index and reference queries of docs/kpis.md; "
                       "catalog: the data catalog; governance: the generated tables of "
-                      "docs/governance.md")
+                      "docs/governance.md; writeup: the numbers, open roadmap items and "
+                      "documentation map of docs/write-up.md")
     docs.add_argument("--out", default=None,
                       help="Output path (default: docs/data-dictionary.md, "
-                      "docs/star-schema.md, docs/kpis.md, docs/catalog.md or "
-                      "docs/governance.md)")
+                      "docs/star-schema.md, docs/kpis.md, docs/catalog.md, "
+                      "docs/governance.md or docs/write-up.md)")
     docs.add_argument(
         "--check", action="store_true", help="Exit 1 if the file is stale instead of writing"
     )
@@ -705,6 +707,8 @@ def main(argv: list[str] | None = None) -> int:
             from lakehouse import catalog as generator
         elif args.what == "governance":
             from lakehouse import governance as generator
+        elif args.what == "writeup":
+            from lakehouse import writeup as generator
         else:
             from lakehouse.silver import dictionary as generator
 

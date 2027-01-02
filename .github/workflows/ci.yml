@@ -28,6 +28,8 @@ jobs:
         run: lakehouse docs catalog --check
       - name: Governance policy tables are up to date
         run: lakehouse docs governance --check
+      - name: Write-up numbers and documentation map are up to date
+        run: lakehouse docs writeup --check
       - name: Analysis notebooks are up to date
         run: |
           lakehouse analysis crime-trends --ipynb notebooks/crime_trends_by_community_area.ipynb --check
